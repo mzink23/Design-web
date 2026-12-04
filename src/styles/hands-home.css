@@ -40,6 +40,7 @@ html[data-hands-home] { background: #f7f7f5; }
   letter-spacing: -.025em;
 }
 .hands-brand span { font-size: 17px; line-height: 1; }
+.hands-nav-links { display: flex; align-items: center; gap: inherit; }
 .hands-nav-link { color: #3a3a3a; transition: color .2s ease; }
 .hands-pill {
   display: inline-block;
@@ -53,7 +54,7 @@ html[data-hands-home] { background: #f7f7f5; }
   transition: transform .25s ease;
 }
 .hands-pill:active { transform: scale(.97); }
-.hands-nav .hands-pill { margin-left: 10px; padding: 10px 21px; }
+.hands-nav-links .hands-pill { margin-left: 10px; padding: 10px 21px; }
 .hands-copy {
   position: absolute;
   left: 50%;
@@ -67,11 +68,10 @@ html[data-hands-home] { background: #f7f7f5; }
 .hands-copy h1 span { display: block; }
 .hands-copy h1 span:first-child { color: #9a9a9a; }
 .hands-cta {
-  display: inline-block;
-  position: relative;
+  position: absolute;
+  top: calc(35px + env(safe-area-inset-top, 0px));
+  right: max(clamp(18px, 4.2vw, 80px), env(safe-area-inset-right, 0px));
   isolation: isolate;
-  /* Preserve the CTA position after removing the two-line subtitle. */
-  margin-top: calc(clamp(34px, 3.6vw, 52px) + 20px + 2.8 * clamp(13px, 1.02vw, 15.5px));
 }
 .hands-cta::before {
   content: "";
@@ -115,13 +115,26 @@ html[data-hands-home] { background: #f7f7f5; }
 }
 @media (max-width: 760px) {
   .hands-nav {
-    justify-content: space-between;
-    gap: clamp(9px, 2.8vw, 19px);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: .75rem 1rem;
     padding: calc(22px + env(safe-area-inset-top, 0px))
       max(18px, env(safe-area-inset-right, 0px)) 0 max(18px, env(safe-area-inset-left, 0px));
   }
   .hands-brand { gap: 5px; margin-right: 0; }
-  .hands-nav .hands-pill { margin-left: 0; padding-inline: 14px; }
+  .hands-nav-links {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    justify-content: space-between;
+  }
+  .hands-nav-links .hands-pill { margin-left: 0; padding-inline: 14px; }
+  .hands-cta {
+    position: relative;
+    inset: auto;
+    grid-column: 2;
+    grid-row: 1;
+    justify-self: end;
+  }
   .hands-copy { top: 20%; }
   .hands-logos { display: grid; grid-template-columns: repeat(3, max-content); gap: 14px 24px; font-size: 13px; }
 }

@@ -3,13 +3,15 @@ export function HomePage() {
     <canvas class="hands-canvas" aria-hidden="true"></canvas>
     <nav class="hands-nav" aria-label="Main navigation">
       <a class="hands-brand" href="/" data-route aria-label="Fieldwork home"><span aria-hidden="true">✳</span> FIELDWORK</a>
-      <a class="hands-nav-link" href="/work" data-route>Work</a>
-      <a class="hands-nav-link" href="/about" data-route>Studio</a>
-      <a class="hands-pill" href="/contact" data-route>Contact</a>
+      <div class="hands-nav-links">
+        <a class="hands-nav-link" href="/work" data-route>Work</a>
+        <a class="hands-nav-link" href="/about" data-route>Studio</a>
+        <a class="hands-pill" href="/contact" data-route>Contact</a>
+      </div>
+      <div class="hands-cta"><a class="hands-pill" href="/contact" data-route>Join the circle</a></div>
     </nav>
     <div class="hands-copy">
       <h1 id="hero-title"><span>Reconnecting</span> <span>Human Creativity.</span></h1>
-      <div class="hands-cta"><a class="hands-pill" href="/contact" data-route>Join the circle</a></div>
     </div>
     <ul class="hands-logos" aria-label="Illustrative partner logos">
       <li><svg width="17" height="17" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 15c0-7 5-12 14-12-1 9-6 14-13 13l-1 2-2-1z"/></svg>Lumenix</li>
