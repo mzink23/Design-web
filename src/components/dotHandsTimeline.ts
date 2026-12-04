@@ -11,39 +11,52 @@ const windows = [
 ] as const;
 const chance = .25;
 const poseSeed = 23;
+const pairedExitDelay = 2;
 
 type Transition = { from: Pose; to: Pose };
 type Frame = Transition & { mix: number };
 type PoseCEpisode = { start: number; end: number };
+type EventWindow = ReturnType<typeof windowAt>;
+type ScheduledTransition = Transition & EventWindow & { episode?: PoseCEpisode };
+
+function windowAt(eventIndex: number) {
+  const { hand, start, end } = windows[eventIndex % windows.length];
+  const cycleStart = Math.floor(eventIndex / windows.length) * duration;
+  return { hand, start: cycleStart + start, end: cycleStart + end };
+}
 
 export function createPoseTimeline(hash: (a: number, b: number) => number,
   smooth: (start: number, end: number, time: number) => number) {
   const initial = { from: 'A', to: 'A', mix: 0 } as const;
-  const events: (Transition & { episode?: PoseCEpisode })[] = [];
+  const events: ScheduledTransition[] = [];
   const poses: [Pose, Pose] = ['A', 'A'];
   const lastNormal: ['A' | 'B', 'A' | 'B'] = ['A', 'A'];
   let followNext = false;
-  let episode: PoseCEpisode | undefined;
+  let pair: { episode: PoseCEpisode; finalEvent: number; finalStart: number; returnPose: 'A' | 'B' } | undefined;
 
   function plan(eventIndex: number) {
-    const { hand } = windows[eventIndex % windows.length];
+    const { hand, start, end } = windowAt(eventIndex);
     const from = poses[hand];
     const alternate = lastNormal[hand] === 'A' ? 'B' : 'A';
+    const pairedExit = pair?.finalEvent === eventIndex ? pair : undefined;
     let to: Pose;
 
     if (from === 'C') {
-      // C replaces a gesture slot. Resume by alternating from the last A or B.
-      to = alternate;
+      // The lead hand alternates from its last normal pose and the partner follows the same pose.
+      to = pairedExit?.returnPose ?? alternate;
     } else if (followNext) {
       to = 'C';
       followNext = false;
     } else if (hash(eventIndex, poseSeed) < chance) {
       to = 'C';
       followNext = true;
-      const finalEvent = eventIndex + 3;
-      episode = {
-        start: Math.floor(eventIndex / windows.length) * duration + windows[eventIndex % windows.length].start,
-        end: Math.floor(finalEvent / windows.length) * duration + windows[finalEvent % windows.length].end,
+      const firstExit = windowAt(eventIndex + 2);
+      // Keep the first exit in its usual slot and give the partner the same transition length.
+      pair = {
+        episode: { start, end: firstExit.end + pairedExitDelay },
+        finalEvent: eventIndex + 3,
+        finalStart: firstExit.start + pairedExitDelay,
+        returnPose: alternate,
       };
     } else {
       to = alternate;
@@ -51,33 +64,37 @@ export function createPoseTimeline(hash: (a: number, b: number) => number,
 
     if (to !== 'C') lastNormal[hand] = to;
     poses[hand] = to;
-    events.push({ from, to, episode: from === 'C' || to === 'C' ? episode : undefined });
+    events.push({
+      hand, from, to,
+      start: pairedExit?.finalStart ?? start,
+      end: pairedExit?.episode.end ?? end,
+      episode: from === 'C' || to === 'C' ? pair?.episode : undefined,
+    });
   }
 
   function eventAt(seconds: number) {
-    const cycle = Math.floor(seconds / duration);
-    const cycleStart = cycle * duration;
-    const firstEvent = cycle * windows.length;
-    let latest = -1;
-    for (let index = 0; index < windows.length; index++) {
-      if (seconds >= cycleStart + windows[index].start) latest = index;
+    while (!events.length || events[events.length - 1].start <= seconds) plan(events.length);
+
+    let first = 0;
+    let last = events.length - 1;
+    while (first < last) {
+      const middle = Math.floor((first + last) / 2);
+      if (events[middle].start <= seconds) first = middle + 1;
+      else last = middle;
     }
-    const eventIndex = firstEvent + latest;
-    while (events.length <= eventIndex) plan(events.length);
-    return { eventIndex, firstEvent, cycleStart };
+    return first - 1;
   }
 
   const framesAt = (seconds: number): HandPair<Frame> => {
-    const { eventIndex, firstEvent, cycleStart } = eventAt(seconds);
+    const eventIndex = eventAt(seconds);
 
     const frame = (hand: 0 | 1): Frame => {
-      if (eventIndex < 0) return initial;
-      const last = windows[eventIndex % windows.length].hand === hand ? eventIndex : eventIndex - 1;
-      if (last < 0) return initial;
-      const { from, to } = events[last];
-      const { start, end } = windows[last % windows.length];
-      if (last >= firstEvent && seconds < cycleStart + end) {
-        return { from, to, mix: smooth(cycleStart + start, cycleStart + end, seconds) };
+      const latest = events[eventIndex];
+      const event = latest?.hand === hand ? latest : events[eventIndex - 1];
+      if (!event) return initial;
+      const { from, to, start, end } = event;
+      if (seconds < end) {
+        return { from, to, mix: smooth(start, end, seconds) };
       }
       return { from: to, to, mix: 0 };
     };
@@ -87,7 +104,7 @@ export function createPoseTimeline(hash: (a: number, b: number) => number,
 
   return Object.assign(framesAt, {
     episodeAt(seconds: number) {
-      return events[eventAt(seconds).eventIndex]?.episode;
+      return events[eventAt(seconds)]?.episode;
     },
   });
 }
