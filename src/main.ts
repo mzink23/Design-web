@@ -1,12 +1,14 @@
 import './styles/tokens.css';
 import './styles/reset.css';
 import './styles/layout.css';
+import './styles/hands-home.css';
 import { preload } from './core/AssetLoader';
 import { StudioAudio } from './core/Audio';
 import { Router } from './core/Router';
 import { SmoothScroll } from './core/SmoothScroll';
 import { Ticker } from './core/Ticker';
 import { Cursor } from './components/Cursor';
+import { mountDotHands } from './components/DotHands';
 import { headerMarkup, setupHeader } from './components/Header';
 import { Preloader, preloaderMarkup } from './components/Preloader';
 import { revealText } from './components/SplitText';
@@ -34,6 +36,7 @@ app.innerHTML = `<a href="#main" class="skip">Skip to content</a>
 
 const page = app.querySelector<HTMLElement>('#main')!;
 const canvasRoot = app.querySelector<HTMLElement>('#gl-stage')!;
+const theme = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')!;
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const scroll = new SmoothScroll(reduced);
 const cursor = new Cursor(app.querySelector('.cursor')!);
@@ -42,10 +45,11 @@ const updateHeader = setupHeader(app, audio);
 const loader = new Preloader(app.querySelector('.loader')!);
 let stage: Stage | undefined;
 let pendingStage: Promise<void> | undefined;
+let hands: ReturnType<typeof mountDotHands>;
 let cleanPage = () => {};
 
 function readyStage() {
-  if (reduced.matches || pendingStage) return;
+  if (reduced.matches || pendingStage || !page.querySelector('[data-webgl-media]')) return;
   pendingStage = import('./webgl/Stage').then(({ Stage }) => {
     if (!reduced.matches) {
       stage = new Stage(canvasRoot);
@@ -76,6 +80,9 @@ new Router(app.querySelector('.curtain')!, reduced, (path, y, focus) => {
       <p class="lead"><a class="text-link" data-route href="/work">Browse the work ↗</a></p></section>`,
   };
   cleanPage();
+  const home = normalized === '/';
+  document.documentElement.toggleAttribute('data-hands-home', home);
+  theme.content = home ? '#f7f7f5' : '#101211';
   page.innerHTML = view.template();
   document.title = `${view.title} — FIELDWORK`;
   updateHeader(normalized);
@@ -86,17 +93,14 @@ new Router(app.querySelector('.curtain')!, reduced, (path, y, focus) => {
     audio.tap();
   }
   stage?.attach(page);
+  readyStage();
+  const handsCanvas = page.querySelector<HTMLCanvasElement>('.hands-canvas');
+  hands = handsCanvas ? mountDotHands(handsCanvas, reduced) : undefined;
   const stopReveal = revealText(page, reduced);
   const stopTrack = mountWorkTrack(page, reduced);
   mountContact(page);
-  page.querySelector('[data-scroll-work]')?.addEventListener('click', () => {
-    const work = page.querySelector<HTMLElement>('#selected-work')!;
-    const header = app.querySelector('header')!.getBoundingClientRect().height;
-    work.focus({ preventScroll: true });
-    scroll.to(work.getBoundingClientRect().top + window.scrollY - header);
-    audio.tap(455);
-  });
   cleanPage = () => {
+    hands?.dispose();
     stopReveal();
     stopTrack();
   };
@@ -105,13 +109,13 @@ new Router(app.querySelector('.curtain')!, reduced, (path, y, focus) => {
 new Ticker((dt, time) => {
   scroll.update(dt);
   cursor.update(dt);
+  hands?.update();
   if (!reduced.matches) stage?.update(dt, time, scroll.velocity, cursor.pointer);
 });
 reduced.addEventListener('change', () => {
   if (reduced.matches) stage?.disable();
   else readyStage();
 });
-readyStage();
 void preload(Array.from(page.querySelectorAll('img[data-preload]')), (done, total) => {
   loader.showProgress(done, total);
 }).then(() => loader.dismiss(reduced.matches));

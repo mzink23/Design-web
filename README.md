@@ -1,6 +1,6 @@
 # FIELDWORK
 
-使用 Vite、TypeScript、Three.js 和 GSAP 构建的原创创意工作室作品集原型。三个案例为虚构概念项目，案例封面由 ImageGen 生成，首页线场由程序生成。联系邮箱使用保留域名 `.example`。
+使用 Vite、TypeScript、Three.js 和 GSAP 构建的原创创意工作室作品集原型。首页使用 Canvas 绘制点阵双手搭配 Inter 字体，标志行是示意内容。三个案例为虚构概念项目，案例封面由 ImageGen 生成。联系邮箱使用保留域名 `.example`。
 
 ## 本地运行
 
