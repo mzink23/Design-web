@@ -11,7 +11,7 @@ export function HomePage() {
       <div class="hands-cta"><a class="hands-pill" href="/contact" data-route>Join the circle</a></div>
     </nav>
     <div class="hands-copy">
-      <h1 id="hero-title"><span>Reconnecting</span> <span>Human Creativity.</span></h1>
+      <h1 id="hero-title" lang="zh-CN"><span>欢迎来到</span> <span>我的设计空间</span></h1>
     </div>
     <ul class="hands-logos" aria-label="Illustrative partner logos">
       <li><svg width="17" height="17" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 15c0-7 5-12 14-12-1 9-6 14-13 13l-1 2-2-1z"/></svg>Lumenix</li>
