@@ -1,0 +1,13 @@
+:root {
+  color-scheme: dark;
+  --ink: #101211;
+  --paper: #eeeee4;
+  --accent: #d4fa61;
+  --muted: #a9ada3;
+  --line: rgba(238, 238, 228, .19);
+  --gutter: clamp(1.125rem, 4.2vw, 5rem);
+  --sans: "Helvetica Neue", Arial, system-ui, sans-serif;
+  --mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  --headline: clamp(3.7rem, 9.1vw, 11rem);
+  --ease: cubic-bezier(.22, 1, .36, 1);
+}
