@@ -1,9 +1,16 @@
+import { drawPoseC } from './dotHandsPoseC';
+import { createPoseTimeline, duration, type HandPair, type Pose } from './dotHandsTimeline';
+
+type SourceRect = readonly [number, number, number, number];
+type TilePair = HandPair<HTMLCanvasElement>;
+
 const source = 'https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20261030_025250_100df7b8-31fd-4614-aa4a-c1b7d5b6b273.png&w=1600&q=85';
 const sourceRects = [
   [0, .06, .47, .40], [.53, .06, .47, .40],
   [0, .55, .47, .40], [.53, .55, .47, .40],
-];
-const duration = 20;
+] as const;
+const poseCSource = '';
+const poseCRects: HandPair<SourceRect> = [[0, 0, .5, 1], [.5, 0, .5, 1]];
 const aspect = (.40 * 1520) / (.47 * 2688);
 
 const clamp = (x: number, min: number, max: number) => Math.max(min, Math.min(max, x));
@@ -17,7 +24,7 @@ function smooth(a: number, b: number, x: number) {
   return value * value * (3 - 2 * value);
 }
 
-function makeTile(image: HTMLImageElement, [x, y, width, height]: number[]) {
+function makeTile(image: HTMLImageElement, [x, y, width, height]: SourceRect) {
   const tile = document.createElement('canvas');
   tile.width = 420;
   tile.height = Math.round(tile.width * height * image.naturalHeight / (width * image.naturalWidth));
@@ -70,20 +77,23 @@ function handTransform({ width, height, portrait }: Grid, angle: number, left: b
   };
 }
 
-function samplePose(ctx: CanvasRenderingContext2D, grid: Grid, tiles: HTMLCanvasElement[],
-  hands: ReturnType<typeof handTransform>[], offset: number) {
+function samplePose(ctx: CanvasRenderingContext2D, grid: Grid, tiles: TilePair,
+  hands: HandPair<ReturnType<typeof handTransform>>, includesC: boolean) {
   const { width, height, cols, rows } = grid;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.globalCompositeOperation = 'source-over';
   ctx.fillStyle = '#fff';
   ctx.fillRect(0, 0, cols, rows);
   ctx.setTransform(cols / width, 0, 0, rows / height, 0, 0);
+  // Pose C has vertical fingers inside the tile overlap on portrait screens.
+  if (includesC) ctx.globalCompositeOperation = 'darken';
   for (const [index, hand] of hands.entries()) {
     ctx.save();
     ctx.translate(hand.pivot, hand.y);
     ctx.rotate(hand.roll);
     ctx.scale(hand.scale, hand.scale);
     ctx.translate(-hand.pivot, -hand.y);
-    ctx.drawImage(tiles[offset + index], hand.x, hand.y - hand.h / 2, hand.w, hand.h);
+    ctx.drawImage(tiles[index], hand.x, hand.y - hand.h / 2, hand.w, hand.h);
     ctx.restore();
   }
   return ctx.getImageData(0, 0, cols, rows).data;
@@ -91,28 +101,33 @@ function samplePose(ctx: CanvasRenderingContext2D, grid: Grid, tiles: HTMLCanvas
 
 const recorder = window as Window & { __render?: (seconds: number) => void };
 
-export function mountDotHands(canvas: HTMLCanvasElement, reduced: MediaQueryList) {
+export function mountDotHands(canvas: HTMLCanvasElement, reduced: MediaQueryList,
+  cSource: string = poseCSource, cRects: HandPair<SourceRect> = poseCRects) {
   const drawingContext = canvas.getContext('2d');
   if (!drawingContext) return;
   const context = drawingContext;
-  const [fieldA, fieldB] = [makeField(), makeField()];
+  const [fieldFrom, fieldTo] = [makeField(), makeField()];
+  const timeline = createPoseTimeline(hash, smooth);
   let grid: Grid | undefined;
-  let tiles: HTMLCanvasElement[] | undefined;
+  let tiles: Record<Pose, TilePair> | undefined;
   let startedAt = 0;
   let lastTime = 0;
   let manual = false;
 
   function render(seconds: number) {
     if (!grid || !tiles) return;
-    const t = ((seconds % duration) + duration) % duration;
-    lastTime = t;
+    lastTime = Math.max(0, seconds);
+    const t = ((lastTime % duration) + duration) % duration;
     const { width, height, step, rowStep, cols, rows, seeds, fades } = grid;
     const angle = 2 * Math.PI * t / duration;
-    const hands = [handTransform(grid, angle, true), handTransform(grid, angle, false)];
-    const poseA = samplePose(fieldA, grid, tiles, hands, 0);
-    const poseB = samplePose(fieldB, grid, tiles, hands, 2);
-    const mixLeft = smooth(6.2, 7.8, t) * (1 - smooth(14.6, 16.2, t));
-    const mixRight = smooth(2.4, 4, t) * (1 - smooth(10.4, 12, t));
+    const hands = [handTransform(grid, angle, true), handTransform(grid, angle, false)] as const;
+    const [left, right] = timeline(lastTime);
+    const from = samplePose(fieldFrom, grid, [tiles[left.from][0], tiles[right.from][1]], hands,
+      left.from === 'C' || right.from === 'C');
+    const to = samplePose(fieldTo, grid, [tiles[left.to][0], tiles[right.to][1]], hands,
+      left.to === 'C' || right.to === 'C');
+    const mixLeft = left.mix;
+    const mixRight = right.mix;
     const tick = Math.floor(t * 7);
     const baseRadius = step * .46;
     context.clearRect(0, 0, width, height);
@@ -126,7 +141,7 @@ export function mountDotHands(canvas: HTMLCanvasElement, reduced: MediaQueryList
         if (!coverage) continue;
         const mix = i < cols / 2 ? mixLeft : mixRight;
         const seed = seeds[index];
-        const image = seed < mix ? poseB : poseA;
+        const image = seed < mix ? to : from;
         const sample = (j * cols + clamp(i - shift, 0, cols - 1)) * 4;
         let value = clamp((1 - image[sample] / 255 - .16) / .42, 0, 1);
         if (value < .13) continue;
@@ -159,7 +174,7 @@ export function mountDotHands(canvas: HTMLCanvasElement, reduced: MediaQueryList
     canvas.height = Math.round(height * dpr);
     context.setTransform(dpr, 0, 0, dpr, 0, 0);
     context.fillStyle = '#0d0d0d';
-    for (const field of [fieldA, fieldB]) {
+    for (const field of [fieldFrom, fieldTo]) {
       field.canvas.width = grid.cols;
       field.canvas.height = grid.rows;
       field.imageSmoothingQuality = 'high';
@@ -187,11 +202,36 @@ export function mountDotHands(canvas: HTMLCanvasElement, reduced: MediaQueryList
   resize();
 
   const sheet = new Image();
-  sheet.crossOrigin = 'anonymous';
-  sheet.onload = () => {
-    tiles = sourceRects.map((rect) => makeTile(sheet, rect));
+  const cSheet = cSource ? new Image() : undefined;
+  let original: Pick<Record<Pose, TilePair>, 'A' | 'B'> | undefined;
+  let poseC = cSheet ? undefined : drawPoseC();
+
+  function startWhenReady() {
+    if (!original || !poseC) return;
+    tiles = { ...original, C: poseC };
     startedAt = performance.now();
     render(lastTime);
+  }
+
+  if (cSheet) {
+    cSheet.crossOrigin = 'anonymous';
+    cSheet.onload = () => {
+      poseC = [makeTile(cSheet, cRects[0]), makeTile(cSheet, cRects[1])];
+      startWhenReady();
+    };
+    cSheet.onerror = () => {
+      poseC = drawPoseC();
+      startWhenReady();
+    };
+    cSheet.src = cSource;
+  }
+  sheet.crossOrigin = 'anonymous';
+  sheet.onload = () => {
+    original = {
+      A: [makeTile(sheet, sourceRects[0]), makeTile(sheet, sourceRects[1])],
+      B: [makeTile(sheet, sourceRects[2]), makeTile(sheet, sourceRects[3])],
+    };
+    startWhenReady();
   };
   sheet.src = source;
 
@@ -204,6 +244,7 @@ export function mountDotHands(canvas: HTMLCanvasElement, reduced: MediaQueryList
       window.removeEventListener('resize', resize);
       reduced.removeEventListener('change', updateMotion);
       sheet.onload = null;
+      if (cSheet) cSheet.onload = cSheet.onerror = null;
       if (recorder.__render === renderAt) delete recorder.__render;
     },
   };
