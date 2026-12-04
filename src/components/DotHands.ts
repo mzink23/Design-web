@@ -1,8 +1,9 @@
-import { drawPoseC } from './dotHandsPoseC';
+import { drawPoseC, poseCFingerGaps } from './dotHandsPoseC';
 import { createPoseTimeline, duration, type HandPair, type Pose } from './dotHandsTimeline';
 
 type SourceRect = readonly [number, number, number, number];
 type TilePair = HandPair<HTMLCanvasElement>;
+type CopyFit = { rise: number; scale: number };
 
 const source = 'https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20261030_025250_100df7b8-31fd-4614-aa4a-c1b7d5b6b273.png&w=1600&q=85';
 const sourceRects = [
@@ -14,6 +15,7 @@ const poseCRects: HandPair<SourceRect> = [[0, 0, .5, 1], [.5, 0, .5, 1]];
 const aspect = (.40 * 1520) / (.47 * 2688);
 
 const clamp = (x: number, min: number, max: number) => Math.max(min, Math.min(max, x));
+const lerp = (from: number, to: number, amount: number) => from + (to - from) * amount;
 const hash = (x: number, y: number) => {
   const value = Math.sin(x * 127.1 + y * 311.7) * 43758.5453;
   return value - Math.floor(value);
@@ -48,6 +50,8 @@ function makeGrid(width: number, height: number, dpr: number) {
   const rows = Math.ceil(height / rowStep);
   const seeds = new Float32Array(cols * rows);
   const fades = new Float32Array(cols * rows);
+  const poseCMask = Uint8Array.from({ length: cols }, (_, i) =>
+    Number(Math.abs((i + .5) / cols - .5) >= .025));
   for (let j = 0; j < rows; j++) {
     const rowBias = .45 * hash(j * 3.1, 7.7);
     const y = ((j + .5) * rowStep / height - (portrait ? .33 : .385)) / .085;
@@ -58,7 +62,7 @@ function makeGrid(width: number, height: number, dpr: number) {
       fades[index] = smooth(.035, .11, center) * smooth(.85, 1.25, Math.hypot(center / (portrait ? .44 : .2), y));
     }
   }
-  return { width, height, dpr, portrait, step, rowStep, cols, rows, seeds, fades };
+  return { width, height, dpr, portrait, step, rowStep, cols, rows, seeds, fades, poseCMask };
 }
 
 type Grid = ReturnType<typeof makeGrid>;
@@ -77,23 +81,69 @@ function handTransform({ width, height, portrait }: Grid, angle: number, left: b
   };
 }
 
+function poseCWeight({ from, to, mix }: { from: Pose; to: Pose; mix: number }) {
+  return lerp(Number(from === 'C'), Number(to === 'C'), mix);
+}
+
+function handPlacement(grid: Grid, angle: number, left: boolean, cWeight: number) {
+  const normal = handTransform(grid, angle, left);
+  if (cWeight === 0) return normal;
+  const x = grid.width * (left ? .28 : .53);
+  const w = grid.width * .19;
+  const target = {
+    x, w, h: grid.height * .44,
+    y: grid.height * (left ? .66 : .60),
+    pivot: x + w / 2,
+    scale: 1,
+    roll: 0,
+  };
+  if (cWeight === 1) return target;
+  return {
+    x: lerp(normal.x, target.x, cWeight),
+    w: lerp(normal.w, target.w, cWeight),
+    h: lerp(normal.h, target.h, cWeight),
+    y: lerp(normal.y, target.y, cWeight),
+    pivot: lerp(normal.pivot, target.pivot, cWeight),
+    scale: lerp(normal.scale, target.scale, cWeight),
+    roll: lerp(normal.roll, target.roll, cWeight),
+  };
+}
+
+function fitCopy(copy: HTMLElement, nav: HTMLElement, artworkTop: number): CopyFit {
+  const top = copy.offsetTop;
+  const lowestBottom = artworkTop - 15;
+  const height = copy.offsetHeight;
+  const nextTop = Math.min(top, Math.max(nav.offsetTop + nav.offsetHeight + 12, lowestBottom - height));
+  return { rise: top - nextTop, scale: clamp((lowestBottom - nextTop) / height, .58, 1) };
+}
+
 function samplePose(ctx: CanvasRenderingContext2D, grid: Grid, tiles: TilePair,
-  hands: HandPair<ReturnType<typeof handTransform>>, includesC: boolean) {
+  hands: HandPair<ReturnType<typeof handTransform>>, poses: HandPair<Pose>, builtInC: boolean) {
   const { width, height, cols, rows } = grid;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.globalCompositeOperation = 'source-over';
   ctx.fillStyle = '#fff';
   ctx.fillRect(0, 0, cols, rows);
   ctx.setTransform(cols / width, 0, 0, rows / height, 0, 0);
-  // Pose C has vertical fingers inside the tile overlap on portrait screens.
-  if (includesC) ctx.globalCompositeOperation = 'darken';
+  if (poses.includes('C')) ctx.globalCompositeOperation = 'darken';
   for (const [index, hand] of hands.entries()) {
     ctx.save();
     ctx.translate(hand.pivot, hand.y);
     ctx.rotate(hand.roll);
     ctx.scale(hand.scale, hand.scale);
     ctx.translate(-hand.pivot, -hand.y);
-    ctx.drawImage(tiles[index], hand.x, hand.y - hand.h / 2, hand.w, hand.h);
+    const top = hand.y - hand.h / 2;
+    if (builtInC && poses[index] === 'C' && hand.roll === 0 && hand.scale === 1) {
+      const gap = poseCFingerGaps[index];
+      const pitch = width / cols;
+      const column = Math.floor((hand.x + gap.x * hand.w) / pitch);
+      // Preserve a white sample through the physical seven-pixel gap after downsampling.
+      ctx.beginPath();
+      ctx.rect(hand.x, top, hand.w, hand.h);
+      ctx.rect(column * pitch, top + gap.start * hand.h, pitch, (gap.end - gap.start) * hand.h);
+      ctx.clip('evenodd');
+    }
+    ctx.drawImage(tiles[index], hand.x, top, hand.w, hand.h);
     ctx.restore();
   }
   return ctx.getImageData(0, 0, cols, rows).data;
@@ -108,24 +158,45 @@ export function mountDotHands(canvas: HTMLCanvasElement, reduced: MediaQueryList
   const context = drawingContext;
   const [fieldFrom, fieldTo] = [makeField(), makeField()];
   const timeline = createPoseTimeline(hash, smooth);
+  const home = canvas.closest('.hands-home');
+  const copy = home?.querySelector<HTMLElement>('.hands-copy');
+  const nav = home?.querySelector<HTMLElement>('.hands-nav');
+  let copyFits: HandPair<CopyFit> | undefined;
   let grid: Grid | undefined;
   let tiles: Record<Pose, TilePair> | undefined;
   let startedAt = 0;
   let lastTime = 0;
   let manual = false;
+  let builtInC = !cSource;
+
+  function moveCopy(leftWeight: number, rightWeight: number) {
+    if (!copy || !copyFits) return;
+    if (leftWeight === 0 && rightWeight === 0) {
+      copy.style.removeProperty('transform');
+      return;
+    }
+    const [left, right] = copyFits;
+    const rise = Math.max(left.rise * leftWeight, right.rise * rightWeight);
+    const scale = Math.min(lerp(1, left.scale, leftWeight), lerp(1, right.scale, rightWeight));
+    copy.style.transform = `translate(-50%, ${-rise}px) scale(${scale})`;
+  }
 
   function render(seconds: number) {
     if (!grid || !tiles) return;
     lastTime = Math.max(0, seconds);
     const t = ((lastTime % duration) + duration) % duration;
-    const { width, height, step, rowStep, cols, rows, seeds, fades } = grid;
+    const { width, height, step, rowStep, cols, rows, seeds, fades, poseCMask } = grid;
     const angle = 2 * Math.PI * t / duration;
-    const hands = [handTransform(grid, angle, true), handTransform(grid, angle, false)] as const;
     const [left, right] = timeline(lastTime);
+    const leftCWeight = poseCWeight(left);
+    const rightCWeight = poseCWeight(right);
+    moveCopy(leftCWeight, rightCWeight);
+    const hands = [handPlacement(grid, angle, true, leftCWeight),
+      handPlacement(grid, angle, false, rightCWeight)] as const;
     const from = samplePose(fieldFrom, grid, [tiles[left.from][0], tiles[right.from][1]], hands,
-      left.from === 'C' || right.from === 'C');
+      [left.from, right.from], builtInC);
     const to = samplePose(fieldTo, grid, [tiles[left.to][0], tiles[right.to][1]], hands,
-      left.to === 'C' || right.to === 'C');
+      [left.to, right.to], builtInC);
     const mixLeft = left.mix;
     const mixRight = right.mix;
     const tick = Math.floor(t * 7);
@@ -137,9 +208,11 @@ export function mountDotHands(canvas: HTMLCanvasElement, reduced: MediaQueryList
       const y = (j + .5) * rowStep;
       for (let i = 0; i < cols; i++) {
         const index = j * cols + i;
-        const coverage = fades[index];
+        const onLeft = i < cols / 2;
+        const cWeight = onLeft ? leftCWeight : rightCWeight;
+        const coverage = lerp(fades[index], poseCMask[i], cWeight);
         if (!coverage) continue;
-        const mix = i < cols / 2 ? mixLeft : mixRight;
+        const mix = onLeft ? mixLeft : mixRight;
         const seed = seeds[index];
         const image = seed < mix ? to : from;
         const sample = (j * cols + clamp(i - shift, 0, cols - 1)) * 4;
@@ -167,8 +240,12 @@ export function mountDotHands(canvas: HTMLCanvasElement, reduced: MediaQueryList
   function resize() {
     const { width, height } = canvas.getBoundingClientRect();
     if (!width || !height) return;
+    if (copy && nav) copyFits = [fitCopy(copy, nav, height * .458), fitCopy(copy, nav, height * .397)];
     const dpr = Math.min(2, window.devicePixelRatio || 1);
-    if (grid && grid.width === width && grid.height === height && grid.dpr === dpr) return;
+    if (grid && grid.width === width && grid.height === height && grid.dpr === dpr) {
+      render(lastTime);
+      return;
+    }
     grid = makeGrid(width, height, dpr);
     canvas.width = Math.round(width * dpr);
     canvas.height = Math.round(height * dpr);
@@ -197,6 +274,7 @@ export function mountDotHands(canvas: HTMLCanvasElement, reduced: MediaQueryList
   recorder.__render = renderAt;
   const observer = new ResizeObserver(resize);
   observer.observe(canvas);
+  if (copy) observer.observe(copy);
   window.addEventListener('resize', resize, { passive: true });
   reduced.addEventListener('change', updateMotion);
   resize();
@@ -220,6 +298,7 @@ export function mountDotHands(canvas: HTMLCanvasElement, reduced: MediaQueryList
       startWhenReady();
     };
     cSheet.onerror = () => {
+      builtInC = true;
       poseC = drawPoseC();
       startWhenReady();
     };
@@ -245,6 +324,7 @@ export function mountDotHands(canvas: HTMLCanvasElement, reduced: MediaQueryList
       reduced.removeEventListener('change', updateMotion);
       sheet.onload = null;
       if (cSheet) cSheet.onload = cSheet.onerror = null;
+      copy?.style.removeProperty('transform');
       if (recorder.__render === renderAt) delete recorder.__render;
     },
   };

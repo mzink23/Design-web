@@ -60,6 +60,7 @@ html[data-hands-home] { background: #f7f7f5; }
   top: 24.5%;
   width: min(92vw, 720px);
   transform: translateX(-50%);
+  transform-origin: center top;
   text-align: center;
 }
 .hands-copy h1 { font-size: clamp(38px, 3.75vw, 68px); font-weight: 500; letter-spacing: -.035em; line-height: 1.04; }
