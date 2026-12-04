@@ -9,7 +9,6 @@ export function HomePage() {
     </nav>
     <div class="hands-copy">
       <h1 id="hero-title"><span>Reconnecting</span> <span>Human Creativity.</span></h1>
-      <p>We’re not building another platform. We’re building a place where people belong.</p>
       <div class="hands-cta"><a class="hands-pill" href="/contact" data-route>Join the circle</a></div>
     </div>
     <ul class="hands-logos" aria-label="Illustrative partner logos">
