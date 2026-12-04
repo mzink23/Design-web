@@ -3,6 +3,11 @@ import { createPoseTimeline, duration, type HandPair, type Pose } from './dotHan
 type SourceRect = readonly [number, number, number, number];
 type TilePair = HandPair<HTMLCanvasElement>;
 type HandTransform = ReturnType<typeof handTransform>;
+type PhotoColumn = { x: number; top: number; bottom: number };
+type TitleBounds = { left: number; right: number; top: number; bottom: number };
+
+const titleLead = .42;
+const titleReturn = .38;
 
 const source = 'https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20261030_025250_100df7b8-31fd-4614-aa4a-c1b7d5b6b273.png&w=1600&q=85';
 const sourceRects = [
@@ -50,8 +55,6 @@ function makeGrid(width: number, height: number, dpr: number) {
   const rows = Math.ceil(height / rowStep);
   const seeds = new Float32Array(cols * rows);
   const fades = new Float32Array(cols * rows);
-  const poseCMask = Float32Array.from({ length: cols }, (_, i) =>
-    smooth(.006, .015, Math.abs((i + .5) / cols - .5)));
   for (let j = 0; j < rows; j++) {
     const rowBias = .45 * hash(j * 3.1, 7.7);
     const y = ((j + .5) * rowStep / height - (portrait ? .33 : .385)) / .085;
@@ -62,7 +65,7 @@ function makeGrid(width: number, height: number, dpr: number) {
       fades[index] = smooth(.035, .11, center) * smooth(.85, 1.25, Math.hypot(center / (portrait ? .44 : .2), y));
     }
   }
-  return { width, height, dpr, portrait, step, rowStep, cols, rows, seeds, fades, poseCMask };
+  return { width, height, dpr, portrait, step, rowStep, cols, rows, seeds, fades };
 }
 
 type Grid = ReturnType<typeof makeGrid>;
@@ -89,11 +92,12 @@ function handPlacement(grid: Grid, normal: HandTransform, left: boolean, cWeight
   aspectC: number, fingerBottom: number) {
   if (cWeight === 0) return normal;
   const { width, height, portrait } = grid;
-  const w = width * (portrait ? .54 : .495);
+  const nominalWidth = width * (portrait ? .54 : .495);
+  const w = Math.min(nominalWidth, height * 1.09 / aspectC);
   const h = w * aspectC;
   const reach = left ? normal.x + width * .045 : width - normal.w + width * .045 - normal.x;
   const bleed = Math.max(0, width * (portrait ? .055 : .01) - reach * .4);
-  const x = left ? -bleed : width - w + bleed;
+  const x = left ? nominalWidth - w - bleed : width - nominalWidth + bleed;
   const nominalY = height * (portrait ? .68 : left ? .62 : .60);
   // Keep the left fingertips and the right arm's outer edge in frame at wider aspect ratios.
   const y = left ? Math.min(nominalY, fingerBottom - h * .465)
@@ -139,32 +143,52 @@ function samplePose(ctx: CanvasRenderingContext2D, grid: Grid, tiles: TilePair,
   return ctx.getImageData(0, 0, cols, rows).data;
 }
 
-function makeTextMask(grid: Grid, canvasBox: DOMRect, elements: NodeListOf<HTMLElement>) {
-  const range = document.createRange();
-  const boxes = [...elements].flatMap((element) => {
-    if (element.matches('a, li')) return [element.getBoundingClientRect()];
-    range.selectNodeContents(element);
-    return [...range.getClientRects()];
-  });
-  const { cols, rows, step, rowStep } = grid;
-  const mask = new Float32Array(cols * rows).fill(1);
-  const padding = step * .46 + 4;
-  for (const box of boxes) {
-    const left = box.left - canvasBox.left - padding;
-    const right = box.right - canvasBox.left + padding;
-    const top = box.top - canvasBox.top - padding;
-    const bottom = box.bottom - canvasBox.top + padding;
-    for (let j = Math.max(0, Math.floor((top - 10) / rowStep)); j < rows && j * rowStep < bottom + 10; j++) {
-      const y = (j + .5) * rowStep;
-      for (let i = Math.max(0, Math.floor((left - 10) / step)); i < cols && i * step < right + 10; i++) {
-        const x = (i + .5) * step;
-        const distance = Math.hypot(Math.max(left - x, x - right, 0), Math.max(top - y, y - bottom, 0));
-        const index = j * cols + i;
-        mask[index] = Math.min(mask[index], smooth(0, 10, distance));
-      }
+function photoProfile(tile: HTMLCanvasElement) {
+  const { width, height } = tile;
+  const pixels = tile.getContext('2d')!.getImageData(0, 0, width, height).data;
+  const columns: PhotoColumn[] = [];
+  for (let x = 0; x < width; x++) {
+    let top = height;
+    let bottom = -1;
+    for (let y = 0; y < height; y++) {
+      if (pixels[(y * width + x) * 4] > 200) continue;
+      top = Math.min(top, y);
+      bottom = y;
+    }
+    if (bottom >= 0) columns.push({ x: (x + .5) / width, top: top / height, bottom: (bottom + 1) / height });
+  }
+  return columns;
+}
+
+function photoSpan(hand: HandTransform, columns: PhotoColumn[], left: number, right: number) {
+  let top = Infinity;
+  let bottom = -Infinity;
+  const sin = Math.sin(hand.roll) * hand.scale;
+  const cos = Math.cos(hand.roll) * hand.scale;
+  for (const column of columns) {
+    const x = hand.x + column.x * hand.w - hand.pivot;
+    const y0 = (column.top - .5) * hand.h;
+    const y1 = (column.bottom - .5) * hand.h;
+    const x0 = hand.pivot + x * cos - y0 * sin;
+    const x1 = hand.pivot + x * cos - y1 * sin;
+    if (Math.max(x0, x1) < left || Math.min(x0, x1) > right) continue;
+    top = Math.min(top, hand.y + x * sin + y0 * cos);
+    bottom = Math.max(bottom, hand.y + x * sin + y1 * cos);
+  }
+  return { top, bottom };
+}
+
+function titleClearance(hand: HandTransform, profile: PhotoColumn[], lines: TitleBounds[],
+  lift: number, padding: number) {
+  let clearance = 0;
+  for (const line of lines) {
+    const { top, bottom } = photoSpan(hand, profile, line.left - padding, line.right + padding);
+    const lineBottom = line.bottom - lift + padding;
+    if (top < lineBottom && bottom > line.top - lift - padding) {
+      clearance = Math.max(clearance, lineBottom - top);
     }
   }
-  return mask;
+  return clearance;
 }
 
 const recorder = window as Window & { __render?: (seconds: number) => void };
@@ -180,30 +204,92 @@ export function mountDotHands(canvas: HTMLCanvasElement, reduced: MediaQueryList
   const fallbackTimeline = createPoseTimeline(() => 1, smooth);
   const home = canvas.closest('.hands-home');
   const copy = home?.querySelector<HTMLElement>('.hands-copy');
+  const titleLines = copy?.querySelectorAll<HTMLElement>('h1 span');
+  const nav = home?.querySelector<HTMLElement>('.hands-nav');
   const logos = home?.querySelector<HTMLElement>('.hands-logos');
-  const protectedCopy = home?.querySelectorAll<HTMLElement>('.hands-copy h1 span, .hands-copy p, .hands-cta a, .hands-logos li');
-  let textMask: Float32Array | undefined;
+  let title: TitleBounds[] = [];
+  let titleLift = 0;
+  let appliedLift = 0;
   let fingerBottom = 0;
   let grid: Grid | undefined;
   let abTiles: Record<'A' | 'B', TilePair> | undefined;
   let cTiles: TilePair | undefined;
+  let cProfiles: HandPair<PhotoColumn[]> | undefined;
   let startedAt: number | undefined;
   let lastTime = 0;
   let manual = false;
+
+  function measureTitle(box: DOMRect, layout: Grid) {
+    title = [];
+    titleLift = 0;
+    if (!titleLines || !cTiles || !cProfiles) return;
+
+    const range = document.createRange();
+    for (const line of titleLines) {
+      range.selectNodeContents(line);
+      for (const rect of range.getClientRects()) {
+        title.push({
+          left: rect.left - box.left, right: rect.right - box.left,
+          top: rect.top - box.top + appliedLift, bottom: rect.bottom - box.top + appliedLift,
+        });
+      }
+    }
+    if (!title.length) return;
+    const navBottom = nav ? nav.getBoundingClientRect().bottom - box.top : 0;
+    const liftLimit = Math.max(0, Math.min(...title.map(line => line.top)) - navBottom - 12);
+
+    // Reserve the largest clearance across the hand's idle motion for one steady title position.
+    for (const [index, tile] of cTiles.entries()) {
+      const left = index === 0;
+      for (let sample = 0; sample < 8; sample++) {
+        const normal = handTransform(layout, sample * Math.PI / 4, left);
+        for (const weight of [.5, 1]) {
+          const hand = handPlacement(layout, normal, left, weight, tile.height / tile.width, fingerBottom);
+          titleLift = Math.max(titleLift, titleClearance(hand, cProfiles[index], title, 0, layout.step * 2));
+        }
+      }
+    }
+    titleLift = Math.min(liftLimit, titleLift);
+  }
+
+  function updateTitle(seconds: number) {
+    if (!copy || !cProfiles) return;
+    const lead = reduced.matches ? 0 : titleLead;
+    const episode = timeline.episodeAt(seconds + lead);
+    let lift = 0;
+    if (episode && titleLift) {
+      lift = titleLift * (reduced.matches
+        ? Number(seconds >= episode.start && seconds < episode.end)
+        : smooth(episode.start - lead, episode.start, seconds) *
+          (1 - smooth(episode.end, episode.end + titleReturn, seconds)));
+    }
+    if (lift !== appliedLift) {
+      copy.style.translate = lift ? `0 ${-lift}px` : '';
+      appliedLift = lift;
+    }
+  }
 
   function render(seconds: number) {
     if (!grid || !abTiles) return;
     lastTime = Math.max(0, seconds);
     const t = ((lastTime % duration) + duration) % duration;
-    const { width, height, step, rowStep, cols, rows, seeds, fades, poseCMask } = grid;
+    const { width, height, step, rowStep, cols, rows, seeds, fades } = grid;
     const angle = 2 * Math.PI * t / duration;
     const [left, right] = (cTiles ? timeline : fallbackTimeline)(lastTime);
-    const leftCWeight = poseCWeight(left);
-    const rightCWeight = poseCWeight(right);
+    updateTitle(lastTime);
     const tiles = { ...abTiles, C: cTiles ?? abTiles.A };
     const normal = [handTransform(grid, angle, true), handTransform(grid, angle, false)] as const;
-    const upright = [handPlacement(grid, normal[0], true, leftCWeight, tiles.C[0].height / tiles.C[0].width, fingerBottom),
-      handPlacement(grid, normal[1], false, rightCWeight, tiles.C[1].height / tiles.C[1].width, fingerBottom)] as const;
+    const upright = [
+      handPlacement(grid, normal[0], true, poseCWeight(left), tiles.C[0].height / tiles.C[0].width, fingerBottom),
+      handPlacement(grid, normal[1], false, poseCWeight(right), tiles.C[1].height / tiles.C[1].width, fingerBottom),
+    ] as const;
+    if (title.length && cProfiles) {
+      for (const [index, frame] of [left, right].entries()) {
+        if (poseCWeight(frame) === 0) continue;
+        // On wide screens the header limits the title lift, so clear any remaining overlap below it.
+        upright[index].y += titleClearance(upright[index], cProfiles[index], title, appliedLift, step * 2);
+      }
+    }
     const from = samplePose(fieldFrom, grid, [tiles[left.from][0], tiles[right.from][1]], normal, upright,
       [left.from, right.from]);
     const to = samplePose(fieldTo, grid, [tiles[left.to][0], tiles[right.to][1]], normal, upright,
@@ -215,7 +301,6 @@ export function mountDotHands(canvas: HTMLCanvasElement, reduced: MediaQueryList
     for (let j = 0; j < rows; j++) {
       const shift = hash(j, tick) > .965 ? Math.round((hash(tick, j) - .5) * 8) : 0;
       const y = (j + .5) * rowStep;
-      const releaseSeam = y >= height * .54;
       for (let i = 0; i < cols; i++) {
         const index = j * cols + i;
         const onLeft = i < cols / 2;
@@ -224,9 +309,7 @@ export function mountDotHands(canvas: HTMLCanvasElement, reduced: MediaQueryList
         const seed = seeds[index];
         const useTo = seed < mix;
         const isC = (useTo ? hand.to : hand.from) === 'C';
-        const cWeight = onLeft ? leftCWeight : rightCWeight;
-        const fade = isC && releaseSeam ? lerp(fades[index], poseCMask[i], cWeight) : fades[index];
-        const coverage = isC ? fade * (textMask?.[index] ?? 1) : fade;
+        const coverage = isC ? 1 : fades[index];
         if (!coverage) continue;
         const image = useTo ? to : from;
         const sample = (j * cols + clamp(i - shift, 0, cols - 1)) * 4;
@@ -259,12 +342,12 @@ export function mountDotHands(canvas: HTMLCanvasElement, reduced: MediaQueryList
     fingerBottom = Math.min(logoTop, height * .99);
     const dpr = Math.min(2, window.devicePixelRatio || 1);
     if (grid && grid.width === width && grid.height === height && grid.dpr === dpr) {
-      if (protectedCopy) textMask = makeTextMask(grid, box, protectedCopy);
+      measureTitle(box, grid);
       render(lastTime);
       return;
     }
     grid = makeGrid(width, height, dpr);
-    if (protectedCopy) textMask = makeTextMask(grid, box, protectedCopy);
+    measureTitle(box, grid);
     canvas.width = Math.round(width * dpr);
     canvas.height = Math.round(height * dpr);
     context.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -293,6 +376,7 @@ export function mountDotHands(canvas: HTMLCanvasElement, reduced: MediaQueryList
   const observer = new ResizeObserver(resize);
   observer.observe(canvas);
   if (copy) observer.observe(copy);
+  if (nav) observer.observe(nav);
   if (logos) observer.observe(logos);
   document.fonts.addEventListener('loadingdone', resize);
   window.addEventListener('resize', resize, { passive: true });
@@ -314,6 +398,10 @@ export function mountDotHands(canvas: HTMLCanvasElement, reduced: MediaQueryList
     if (cSettled) return;
     cSettled = true;
     cTiles = result;
+    if (result) {
+      cProfiles = [photoProfile(result[0]), photoProfile(result[1])];
+      resize();
+    }
     window.clearTimeout(cTimeout);
     if (sheetC) sheetC.onload = sheetC.onerror = null;
     startWhenReady();
@@ -346,6 +434,7 @@ export function mountDotHands(canvas: HTMLCanvasElement, reduced: MediaQueryList
       document.fonts.removeEventListener('loadingdone', resize);
       window.removeEventListener('resize', resize);
       reduced.removeEventListener('change', updateMotion);
+      copy?.style.removeProperty('translate');
       sheet.onload = null;
       window.clearTimeout(cTimeout);
       if (sheetC) sheetC.onload = sheetC.onerror = null;

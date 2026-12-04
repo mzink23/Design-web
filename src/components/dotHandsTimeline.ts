@@ -14,14 +14,16 @@ const poseSeed = 23;
 
 type Transition = { from: Pose; to: Pose };
 type Frame = Transition & { mix: number };
+type PoseCEpisode = { start: number; end: number };
 
 export function createPoseTimeline(hash: (a: number, b: number) => number,
   smooth: (start: number, end: number, time: number) => number) {
   const initial = { from: 'A', to: 'A', mix: 0 } as const;
-  const events: Transition[] = [];
+  const events: (Transition & { episode?: PoseCEpisode })[] = [];
   const poses: [Pose, Pose] = ['A', 'A'];
   const lastNormal: ['A' | 'B', 'A' | 'B'] = ['A', 'A'];
   let followNext = false;
+  let episode: PoseCEpisode | undefined;
 
   function plan(eventIndex: number) {
     const { hand } = windows[eventIndex % windows.length];
@@ -38,16 +40,21 @@ export function createPoseTimeline(hash: (a: number, b: number) => number,
     } else if (hash(eventIndex, poseSeed) < chance) {
       to = 'C';
       followNext = true;
+      const finalEvent = eventIndex + 3;
+      episode = {
+        start: Math.floor(eventIndex / windows.length) * duration + windows[eventIndex % windows.length].start,
+        end: Math.floor(finalEvent / windows.length) * duration + windows[finalEvent % windows.length].end,
+      };
     } else {
       to = alternate;
     }
 
     if (to !== 'C') lastNormal[hand] = to;
     poses[hand] = to;
-    events.push({ from, to });
+    events.push({ from, to, episode: from === 'C' || to === 'C' ? episode : undefined });
   }
 
-  return (seconds: number): HandPair<Frame> => {
+  function eventAt(seconds: number) {
     const cycle = Math.floor(seconds / duration);
     const cycleStart = cycle * duration;
     const firstEvent = cycle * windows.length;
@@ -57,6 +64,11 @@ export function createPoseTimeline(hash: (a: number, b: number) => number,
     }
     const eventIndex = firstEvent + latest;
     while (events.length <= eventIndex) plan(events.length);
+    return { eventIndex, firstEvent, cycleStart };
+  }
+
+  const framesAt = (seconds: number): HandPair<Frame> => {
+    const { eventIndex, firstEvent, cycleStart } = eventAt(seconds);
 
     const frame = (hand: 0 | 1): Frame => {
       if (eventIndex < 0) return initial;
@@ -72,4 +84,10 @@ export function createPoseTimeline(hash: (a: number, b: number) => number,
 
     return [frame(0), frame(1)];
   };
+
+  return Object.assign(framesAt, {
+    episodeAt(seconds: number) {
+      return events[eventAt(seconds).eventIndex]?.episode;
+    },
+  });
 }
