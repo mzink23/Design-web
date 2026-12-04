@@ -6,8 +6,8 @@ type HandTransform = ReturnType<typeof handTransform>;
 type PhotoColumn = { x: number; top: number; bottom: number };
 type TitleBounds = { left: number; right: number; top: number; bottom: number };
 
-const titleLead = .42;
-const titleReturn = .38;
+const titleLead = .44;
+const titleReturn = .48;
 
 const source = 'https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20261030_025250_100df7b8-31fd-4614-aa4a-c1b7d5b6b273.png&w=1600&q=85';
 const sourceRects = [
@@ -29,6 +29,17 @@ const hash = (x: number, y: number) => {
 function smooth(a: number, b: number, x: number) {
   const value = clamp((x - a) / (b - a), 0, 1);
   return value * value * (3 - 2 * value);
+}
+
+function titleSpring(elapsed: number, travelTime: number) {
+  if (elapsed <= 0) return 0;
+  if (elapsed >= travelTime) return 1;
+
+  const progress = elapsed / travelTime;
+  const response = 7 * progress;
+  const remaining = (1 + response) * Math.exp(-response);
+  // Sample a critically damped spring on the gesture clock and settle exactly at the deadline.
+  return 1 - remaining * (1 - smooth(.8, 1, progress));
 }
 
 function makeTile(image: HTMLImageElement, [x, y, width, height]: SourceRect) {
@@ -260,8 +271,8 @@ export function mountDotHands(canvas: HTMLCanvasElement, reduced: MediaQueryList
     if (episode && titleLift) {
       lift = titleLift * (reduced.matches
         ? Number(seconds >= episode.start && seconds < episode.end)
-        : smooth(episode.start - lead, episode.start, seconds) *
-          (1 - smooth(episode.end, episode.end + titleReturn, seconds)));
+        : titleSpring(seconds - (episode.start - lead), lead) *
+          (1 - titleSpring(seconds - episode.end, titleReturn)));
     }
     if (lift !== appliedLift) {
       copy.style.translate = lift ? `0 ${-lift}px` : '';
