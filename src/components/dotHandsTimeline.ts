@@ -11,13 +11,20 @@ const windows = [
 ] as const;
 const chance = .25;
 const poseSeed = 23;
-const pairedExitDelay = 2;
+const pairedDelay = 2;
 
 type Transition = { from: Pose; to: Pose };
 type Frame = Transition & { mix: number };
 type PoseCEpisode = { start: number; end: number };
 type EventWindow = ReturnType<typeof windowAt>;
 type ScheduledTransition = Transition & EventWindow & { episode?: PoseCEpisode };
+type PairedWindow = { eventIndex: number; start: number; end: number };
+type PoseCPair = {
+  episode: PoseCEpisode;
+  entry: PairedWindow;
+  exit: PairedWindow;
+  returnPose: 'A' | 'B';
+};
 
 function windowAt(eventIndex: number) {
   const { hand, start, end } = windows[eventIndex % windows.length];
@@ -31,31 +38,31 @@ export function createPoseTimeline(hash: (a: number, b: number) => number,
   const events: ScheduledTransition[] = [];
   const poses: [Pose, Pose] = ['A', 'A'];
   const lastNormal: ['A' | 'B', 'A' | 'B'] = ['A', 'A'];
-  let followNext = false;
-  let pair: { episode: PoseCEpisode; finalEvent: number; finalStart: number; returnPose: 'A' | 'B' } | undefined;
+  let pair: PoseCPair | undefined;
 
   function plan(eventIndex: number) {
     const { hand, start, end } = windowAt(eventIndex);
     const from = poses[hand];
     const alternate = lastNormal[hand] === 'A' ? 'B' : 'A';
-    const pairedExit = pair?.finalEvent === eventIndex ? pair : undefined;
+    const pairedEntry = pair?.entry.eventIndex === eventIndex ? pair.entry : undefined;
+    const pairedExit = pair?.exit.eventIndex === eventIndex ? pair : undefined;
+    const pairedWindow = pairedEntry ?? pairedExit?.exit;
     let to: Pose;
 
     if (from === 'C') {
       // The lead hand alternates from its last normal pose and the partner follows the same pose.
       to = pairedExit?.returnPose ?? alternate;
-    } else if (followNext) {
+    } else if (pairedEntry) {
       to = 'C';
-      followNext = false;
     } else if (hash(eventIndex, poseSeed) < chance) {
       to = 'C';
-      followNext = true;
       const firstExit = windowAt(eventIndex + 2);
-      // Keep the first exit in its usual slot and give the partner the same transition length.
+      const secondExitEnd = firstExit.end + pairedDelay;
+      // Leave the lead hand in its usual slots and move only the partner's transitions.
       pair = {
-        episode: { start, end: firstExit.end + pairedExitDelay },
-        finalEvent: eventIndex + 3,
-        finalStart: firstExit.start + pairedExitDelay,
+        episode: { start, end: secondExitEnd },
+        entry: { eventIndex: eventIndex + 1, start: start + pairedDelay, end: end + pairedDelay },
+        exit: { eventIndex: eventIndex + 3, start: firstExit.start + pairedDelay, end: secondExitEnd },
         returnPose: alternate,
       };
     } else {
@@ -66,8 +73,8 @@ export function createPoseTimeline(hash: (a: number, b: number) => number,
     poses[hand] = to;
     events.push({
       hand, from, to,
-      start: pairedExit?.finalStart ?? start,
-      end: pairedExit?.episode.end ?? end,
+      start: pairedWindow?.start ?? start,
+      end: pairedWindow?.end ?? end,
       episode: from === 'C' || to === 'C' ? pair?.episode : undefined,
     });
   }
