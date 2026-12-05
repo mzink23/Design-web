@@ -1,7 +1,0 @@
-站酷酷黑体（ZCOOL KuHei）
-
-字体版权归站酷（ZCOOL）所有。字体由胡晓波发起，字游工作室及参与造字的设计师共同完成。
-本项目使用原版字体文件排版首页标题，按站酷发布页所列的网站使用范围使用。字体名称和内容均未修改。
-
-站酷发布页 https://www.zcool.com.cn/assets/ZNzg0MA%3D%3D.html
-原文件镜像 https://github.com/Tamshen/Freecommercialfont/blob/86e2a47da12821bfb65418d9ba6fb9b2617ad980/FontFile/G-%E7%AB%99%E9%85%B7%E9%85%B7%E9%BB%91%E4%BD%93.ttf

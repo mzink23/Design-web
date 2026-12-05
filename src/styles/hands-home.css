@@ -1,8 +1,9 @@
+/* The local subset contains the ten glyphs used in the home title. */
 @font-face {
-  font-family: "ZCOOL KuHei";
-  src: url("/fonts/站酷酷黑体.ttf") format("truetype");
+  font-family: "Fieldwork Hero";
+  src: url("/fonts/fieldwork-hero-heavy.woff2") format("woff2");
+  font-weight: 900;
   font-style: normal;
-  font-weight: 400;
   font-display: swap;
 }
 
@@ -42,20 +43,18 @@ html[data-hands-home] { background: var(--light-paper); }
   text-align: center;
 }
 .hands-copy h1 {
-  font-family: "ZCOOL KuHei", "Microsoft YaHei", system-ui, sans-serif;
-  font-size: min(12vw, clamp(32px, 27px + 2.25vw, 70px));
-  font-weight: 400;
-  letter-spacing: -.015em;
-  line-height: .88;
+  font-family: "Fieldwork Hero", "Noto Sans SC", "Microsoft YaHei", system-ui, sans-serif;
+  font-size: clamp(38px, 3.75vw, 68px);
+  font-weight: 900;
+  letter-spacing: -.035em;
+  line-height: 1.04;
 }
 .hands-copy h1 span { display: block; }
-.hands-copy h1 span:first-child {
-  color: #9a9a9a;
-  font-size: .83em;
-  letter-spacing: .02em;
-  line-height: .86;
-}
+.hands-copy h1 span:first-child { color: #9a9a9a; }
 @media (max-width: 760px) {
   .hands-nav { height: 108px; }
   .hands-copy { top: 20%; }
+}
+@media (max-width: 345px) {
+  .hands-copy h1 { font-size: clamp(30px, 11vw, 38px); }
 }
