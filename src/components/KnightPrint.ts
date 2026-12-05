@@ -3,11 +3,38 @@ import '../styles/knight-print.css';
 const source = `${import.meta.env.BASE_URL}assets/knight-in-flowers.png?v=watercolor`;
 const rasterWidth = 1440;
 const whiteThreshold = 245; // Pixels above this value in all three RGB channels become transparent.
-const cellSize = 6; // Grid spacing in pixels at the raster's reference width.
-const glyphs = '@#%*+=-:.';
-const glyphColor = '#2c3e50';
+const cellSize = 6;
+const radius = 78;
+const revealDuration = 240;
+const cellFade = 44;
+const exitDuration = 160;
+const swapInterval = 120;
+const glyphBands = ['@&M', '#W8', '%$B', '*xX', '+x=', '=~+', '-_~', ':;¨', '.,·'];
 
-type PrintLayers = { illustration: HTMLCanvasElement; ascii: HTMLCanvasElement; aspectRatio: number };
+type Point = { x: number; y: number };
+type PixelRect = Point & { width: number; height: number };
+type Glyph = { color: string; opacity: number; band: number; seed: number };
+type PrintLayers = {
+  illustration: HTMLCanvasElement;
+  aspectRatio: number;
+  gridWidth: number;
+  gridHeight: number;
+  columns: number;
+  rows: number;
+  glyphs: (Glyph | undefined)[];
+};
+type CellMotion = { start: number; slot: number; variant: number };
+
+const clampUnit = (value: number) => Math.min(1, Math.max(0, value));
+function ease(value: number) {
+  const t = clampUnit(value);
+  return t * t * (3 - 2 * t);
+}
+
+function randomUnit(seed: number) {
+  const value = Math.imul(seed ^ seed >>> 16, 0x45d9f3b);
+  return ((Math.imul(value ^ value >>> 16, 0x45d9f3b) >>> 0) / 4294967296);
+}
 
 let preparedPrint: Promise<PrintLayers> | undefined;
 
@@ -46,71 +73,191 @@ async function preparePrint(displayWidth: number): Promise<PrintLayers> {
   illustrationContext.imageSmoothingQuality = 'high';
   illustrationContext.drawImage(cutout, 0, 0, illustration.width, illustration.height);
 
-  const ascii = createLayer(illustration.width, illustration.height);
-  const asciiContext = ascii.getContext('2d')!;
-  asciiContext.scale(ascii.width / rasterWidth, ascii.height / rasterHeight);
-  asciiContext.fillStyle = glyphColor;
-  asciiContext.font = `600 ${cellSize + 2}px monospace`;
-  asciiContext.textAlign = 'center';
-  asciiContext.textBaseline = 'middle';
-
-  for (let y = cellSize / 2; y < rasterHeight; y += cellSize) {
-    const row = Math.floor(y / rasterHeight * height) * width;
-    for (let x = cellSize / 2; x < rasterWidth; x += cellSize) {
-      const pixel = (row + Math.floor(x / rasterWidth * width)) * 4;
-      const alpha = data[pixel + 3];
-      if (!alpha) continue;
-      const luminance = .2126 * data[pixel] + .7152 * data[pixel + 1] + .0722 * data[pixel + 2];
-      const glyph = glyphs[Math.min(glyphs.length - 1, Math.floor(luminance / 256 * glyphs.length))];
-      asciiContext.globalAlpha = alpha / 255;
-      asciiContext.fillText(glyph, x, y);
+  const gridWidth = displayWidth;
+  const gridHeight = gridWidth / aspectRatio;
+  const columns = Math.ceil(gridWidth / cellSize);
+  const rows = Math.ceil(gridHeight / cellSize);
+  const glyphs = new Array<Glyph | undefined>(columns * rows);
+  for (let row = 0; row < rows; row++) {
+    const y = Math.min(height - 1, Math.floor((row + .5) * cellSize / gridHeight * height));
+    for (let column = 0; column < columns; column++) {
+      const x = Math.min(width - 1, Math.floor((column + .5) * cellSize / gridWidth * width));
+      const pixel = (y * width + x) * 4;
+      const opacity = data[pixel + 3] / 255;
+      if (!opacity) continue;
+      const red = data[pixel];
+      const green = data[pixel + 1];
+      const blue = data[pixel + 2];
+      const luminance = .2126 * red + .7152 * green + .0722 * blue;
+      const index = row * columns + column;
+      glyphs[index] = {
+        color: `rgb(${red}, ${green}, ${blue})`,
+        opacity,
+        band: Math.floor(luminance / 256 * glyphBands.length),
+        seed: randomUnit(index + 1),
+      };
     }
   }
 
-  return { illustration, ascii, aspectRatio };
+  return { illustration, aspectRatio, gridWidth, gridHeight, columns, rows, glyphs };
 }
 
-function copyLayer(target: HTMLCanvasElement, raster: HTMLCanvasElement) {
-  target.width = raster.width;
-  target.height = raster.height;
-  target.getContext('2d')!.drawImage(raster, 0, 0);
-}
-
-export function mountKnightPrint(surface: HTMLElement) {
+export function mountKnightPrint(surface: HTMLElement, reduced: MediaQueryList) {
   const illustration = surface.querySelector<HTMLCanvasElement>('.knight-print__image')!;
   const ascii = surface.querySelector<HTMLCanvasElement>('.knight-print__ascii')!;
+  const imageContext = illustration.getContext('2d')!;
+  const asciiContext = ascii.getContext('2d')!;
   const lines = surface.closest('.pencil-reading')?.querySelectorAll('.line-item');
   const life = new AbortController();
   const { signal } = life;
-  let point: { x: number; y: number } | undefined;
+  let point: Point | undefined;
+  let center: Point | undefined;
+  let print: PrintLayers | undefined;
+  let dirty: PixelRect | undefined;
+  let cells = new Map<number, CellMotion>();
   let nearViewport = false;
-  let ready = false;
   let loading = false;
   let frame = 0;
+  let lastTime: number | undefined;
+  let lastHoverTime = 0;
+  let strength = 0;
 
-  function updateMask() {
+  function restorePrint() {
+    if (!dirty || !print) return;
+    const { x, y, width, height } = dirty;
+    imageContext.clearRect(x, y, width, height);
+    imageContext.drawImage(print.illustration, x, y, width, height, x, y, width, height);
+    asciiContext.clearRect(x, y, width, height);
+    dirty = undefined;
+  }
+
+  function resetPrint() {
+    restorePrint();
+    cells.clear();
+    center = undefined;
+    strength = 0;
+    lastTime = undefined;
+    surface.removeAttribute('data-ascii-hover');
+  }
+
+  function paintAperture(layers: PrintLayers, bounds: DOMRect, origin: Point) {
+    const { columns, rows, glyphs, gridWidth, gridHeight } = layers;
+    const sx = ascii.width / bounds.width;
+    const sy = ascii.height / bounds.height;
+    const cellWidth = cellSize * bounds.width / gridWidth;
+    const cellHeight = cellSize * bounds.height / gridHeight;
+    const columnStart = Math.max(0, Math.floor((origin.x - radius) / cellWidth));
+    const columnEnd = Math.min(columns, Math.ceil((origin.x + radius) / cellWidth));
+    const rowStart = Math.max(0, Math.floor((origin.y - radius) / cellHeight));
+    const rowEnd = Math.min(rows, Math.ceil((origin.y + radius) / cellHeight));
+    const left = Math.max(0, Math.floor((origin.x - radius) * sx) - 1);
+    const top = Math.max(0, Math.floor((origin.y - radius) * sy) - 1);
+    const right = Math.min(ascii.width, Math.ceil((origin.x + radius) * sx) + 1);
+    const bottom = Math.min(ascii.height, Math.ceil((origin.y + radius) * sy) + 1);
+    dirty = { x: left, y: top, width: right - left, height: bottom - top };
+
+    imageContext.save();
+    imageContext.beginPath();
+    imageContext.ellipse(origin.x * sx, origin.y * sy, radius * sx, radius * sy, 0, 0, Math.PI * 2);
+    imageContext.clip();
+    imageContext.globalCompositeOperation = 'destination-out';
+    imageContext.fillStyle = '#000';
+    asciiContext.save();
+    asciiContext.setTransform(sx, 0, 0, sy, 0, 0);
+    asciiContext.beginPath();
+    asciiContext.arc(origin.x, origin.y, radius, 0, Math.PI * 2);
+    asciiContext.clip();
+    asciiContext.font = `600 ${cellHeight + 2}px monospace`;
+    asciiContext.textAlign = 'center';
+    asciiContext.textBaseline = 'middle';
+
+    const nextCells = new Map<number, CellMotion>();
+    const motionTime = lastHoverTime;
+    const amount = ease(strength);
+    const still = reduced.matches;
+    const cellDiagonal = Math.hypot(cellWidth, cellHeight) / 2;
+    for (let row = rowStart; row < rowEnd; row++) {
+      const y0 = row * cellHeight;
+      const y1 = Math.min(bounds.height, y0 + cellHeight);
+      const y = (y0 + y1) / 2;
+      for (let column = columnStart; column < columnEnd; column++) {
+        const x0 = column * cellWidth;
+        const x1 = Math.min(bounds.width, x0 + cellWidth);
+        const x = (x0 + x1) / 2;
+        const distance = Math.hypot(x - origin.x, y - origin.y);
+        if (distance > radius + cellDiagonal) continue;
+        const index = row * columns + column;
+        const glyph = glyphs[index];
+        const slot = Math.floor(motionTime / swapInterval + (glyph?.seed ?? 0));
+        const cell = cells.get(index) ?? {
+          start: motionTime + clampUnit(distance / radius) * (revealDuration - cellFade),
+          slot,
+          variant: 0,
+        };
+        nextCells.set(index, cell);
+        const alpha = amount * (still ? 1 : ease((motionTime - cell.start) / cellFade));
+        if (!alpha) continue;
+
+        // Round shared tile edges to the same physical pixels so no image seams remain.
+        const px = Math.round(x0 * sx);
+        const py = Math.round(y0 * sy);
+        imageContext.globalAlpha = alpha;
+        imageContext.fillRect(px, py, Math.round(x1 * sx) - px, Math.round(y1 * sy) - py);
+        if (!glyph) continue;
+
+        const band = glyphBands[glyph.band];
+        if (!still && cell.slot !== slot) {
+          cell.slot = slot;
+          const random = randomUnit(index + Math.imul(slot + 1, 0x9e3779b1));
+          if (random < .12) cell.variant = (cell.variant + 1 + Math.floor(random / .12 * (band.length - 1))) % band.length;
+        }
+        const phase = glyph.seed * Math.PI * 2;
+        const dx = still ? 0 : Math.sin(motionTime / 410 + phase) * .8;
+        const dy = still ? 0 : Math.sin(motionTime / (290 + glyph.seed * 110) + phase) * (1 + glyph.seed * 1.5);
+        asciiContext.fillStyle = glyph.color;
+        asciiContext.globalAlpha = alpha * glyph.opacity;
+        asciiContext.fillText(band[still ? 0 : cell.variant], x + dx, y + dy);
+      }
+    }
+    cells = nextCells;
+    imageContext.restore();
+    asciiContext.restore();
+  }
+
+  function updateMask(time: number) {
     frame = 0;
-    if (!point || !nearViewport) {
-      surface.removeAttribute('data-ascii-hover');
+    if (!print || !nearViewport) return;
+    const delta = lastTime === undefined ? 16.7 : time - lastTime;
+    lastTime = time;
+    const bounds = surface.getBoundingClientRect();
+    const local = point && { x: point.x - bounds.left, y: point.y - bounds.top };
+    if (local && local.x >= 0 && local.y >= 0 && local.x < bounds.width && local.y < bounds.height) {
+      if (!center) surface.setAttribute('data-ascii-hover', '');
+      center = local;
+      strength = reduced.matches ? 1 : clampUnit(strength + delta / 80);
+      lastHoverTime = time;
+      restorePrint();
+      paintAperture(print, bounds, center);
+      if (!reduced.matches) requestMask();
       return;
     }
-    const bounds = surface.getBoundingClientRect();
-    const x = point.x - bounds.left;
-    const y = point.y - bounds.top;
-    const inside = x >= 0 && y >= 0 && x < bounds.width && y < bounds.height;
-    if (inside) {
-      surface.style.setProperty('--ascii-x', `${x}px`);
-      surface.style.setProperty('--ascii-y', `${y}px`);
+
+    strength = clampUnit(strength - delta / exitDuration);
+    if (!center || !strength) {
+      resetPrint();
+      return;
     }
-    surface.toggleAttribute('data-ascii-hover', inside);
+    restorePrint();
+    paintAperture(print, bounds, center);
+    requestMask();
   }
 
   function requestMask() {
-    if (ready && nearViewport && !frame) frame = requestAnimationFrame(updateMask);
+    if (print && nearViewport && !frame) frame = requestAnimationFrame(updateMask);
   }
 
   function markOverlappingLines() {
-    if (!ready) return;
+    if (!print) return;
     const art = surface.getBoundingClientRect();
     for (const line of lines ?? []) {
       const bounds = line.getBoundingClientRect();
@@ -122,7 +269,7 @@ export function mountKnightPrint(surface: HTMLElement) {
   const observer = new IntersectionObserver(([entry]) => {
     nearViewport = entry.isIntersecting;
     if (!nearViewport) {
-      surface.removeAttribute('data-ascii-hover');
+      resetPrint();
       return;
     }
     if (!loading) {
@@ -133,10 +280,11 @@ export function mountKnightPrint(surface: HTMLElement) {
       });
       void preparedPrint.then(layers => {
         if (signal.aborted) return;
+        print = layers;
         surface.style.aspectRatio = String(layers.aspectRatio);
-        copyLayer(illustration, layers.illustration);
-        copyLayer(ascii, layers.ascii);
-        ready = true;
+        illustration.width = ascii.width = layers.illustration.width;
+        illustration.height = ascii.height = layers.illustration.height;
+        imageContext.drawImage(layers.illustration, 0, 0);
         markOverlappingLines();
         requestMask();
       }).catch(() => {
@@ -156,12 +304,13 @@ export function mountKnightPrint(surface: HTMLElement) {
 
   function clearPointer() {
     point = undefined;
-    surface.removeAttribute('data-ascii-hover');
+    requestMask();
   }
   window.addEventListener('pointerout', event => {
     if (event.pointerType === 'mouse' && !event.relatedTarget) clearPointer();
   }, { passive: true, signal });
   window.addEventListener('blur', clearPointer, { signal });
+  reduced.addEventListener('change', requestMask, { signal });
   window.addEventListener('scroll', requestMask, { passive: true, signal });
   window.addEventListener('resize', () => {
     markOverlappingLines();

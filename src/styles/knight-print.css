@@ -1,5 +1,4 @@
 .knight-print {
-  --ascii-radius: 78px;
   --knight-width: min(48vw, 63svh, clamp(380px, 34vw, 480px));
   --knight-scale: 2.25;
   position: absolute;
@@ -30,13 +29,8 @@
   display: block;
 }
 .knight-print__ascii { visibility: hidden; }
-.knight-print__surface[data-ascii-hover] .knight-print__image {
-  mask-image: radial-gradient(circle at var(--ascii-x) var(--ascii-y),
-    transparent calc(var(--ascii-radius) - .5px), black calc(var(--ascii-radius) + .5px));
-}
 .knight-print__surface[data-ascii-hover] .knight-print__ascii {
   visibility: visible;
-  clip-path: circle(var(--ascii-radius) at var(--ascii-x) var(--ascii-y));
 }
 .pencil-reading .line-item[data-knight-overlap] span {
   paint-order: stroke fill;

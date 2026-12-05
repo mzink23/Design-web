@@ -16,7 +16,7 @@ type Stroke = {
 
 export function mountPencilReading(root: HTMLElement, reduced: MediaQueryList) {
   const knight = root.querySelector<HTMLElement>('[data-knight-print]');
-  const stopKnight = knight ? mountKnightPrint(knight) : undefined;
+  const stopKnight = knight ? mountKnightPrint(knight, reduced) : undefined;
   const canvas = root.querySelector<HTMLCanvasElement>('#ink')!;
   const stage = root.querySelector<HTMLElement>('.pencil-ink-stage')!;
   const ctx = canvas.getContext('2d')!;
