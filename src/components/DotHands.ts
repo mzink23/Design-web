@@ -99,8 +99,7 @@ function poseCWeight({ from, to, mix }: { from: Pose; to: Pose; mix: number }) {
   return lerp(Number(from === 'C'), Number(to === 'C'), mix);
 }
 
-function handPlacement(grid: Grid, normal: HandTransform, left: boolean, cWeight: number,
-  aspectC: number, fingerBottom: number) {
+function handPlacement(grid: Grid, normal: HandTransform, left: boolean, cWeight: number, aspectC: number) {
   if (cWeight === 0) return normal;
   const { width, height, portrait } = grid;
   const nominalWidth = width * (portrait ? .54 : .495);
@@ -111,7 +110,7 @@ function handPlacement(grid: Grid, normal: HandTransform, left: boolean, cWeight
   const x = left ? nominalWidth - w - bleed : width - nominalWidth + bleed;
   const nominalY = height * (portrait ? .68 : left ? .62 : .60);
   // Keep the left fingertips and the right arm's outer edge in frame at wider aspect ratios.
-  const y = left ? Math.min(nominalY, fingerBottom - h * .465)
+  const y = left ? Math.min(nominalY, height * .99 - h * .465)
     : Math.min(Math.max(nominalY, height * .01 + h * .47), height * .975 - h * .456);
   const target = {
     x, w, h, y,
@@ -217,11 +216,9 @@ export function mountDotHands(canvas: HTMLCanvasElement, reduced: MediaQueryList
   const copy = home?.querySelector<HTMLElement>('.hands-copy');
   const titleLines = copy?.querySelectorAll<HTMLElement>('h1 span');
   const nav = home?.querySelector<HTMLElement>('.hands-nav');
-  const logos = home?.querySelector<HTMLElement>('.hands-logos');
   let title: TitleBounds[] = [];
   let titleLift = 0;
   let appliedLift = 0;
-  let fingerBottom = 0;
   let grid: Grid | undefined;
   let abTiles: Record<'A' | 'B', TilePair> | undefined;
   let cTiles: TilePair | undefined;
@@ -255,7 +252,7 @@ export function mountDotHands(canvas: HTMLCanvasElement, reduced: MediaQueryList
       for (let sample = 0; sample < 8; sample++) {
         const normal = handTransform(layout, sample * Math.PI / 4, left);
         for (const weight of [.5, 1]) {
-          const hand = handPlacement(layout, normal, left, weight, tile.height / tile.width, fingerBottom);
+          const hand = handPlacement(layout, normal, left, weight, tile.height / tile.width);
           titleLift = Math.max(titleLift, titleClearance(hand, cProfiles[index], title, 0, layout.step * 2));
         }
       }
@@ -291,8 +288,8 @@ export function mountDotHands(canvas: HTMLCanvasElement, reduced: MediaQueryList
     const tiles = { ...abTiles, C: cTiles ?? abTiles.A };
     const normal = [handTransform(grid, angle, true), handTransform(grid, angle, false)] as const;
     const upright = [
-      handPlacement(grid, normal[0], true, poseCWeight(left), tiles.C[0].height / tiles.C[0].width, fingerBottom),
-      handPlacement(grid, normal[1], false, poseCWeight(right), tiles.C[1].height / tiles.C[1].width, fingerBottom),
+      handPlacement(grid, normal[0], true, poseCWeight(left), tiles.C[0].height / tiles.C[0].width),
+      handPlacement(grid, normal[1], false, poseCWeight(right), tiles.C[1].height / tiles.C[1].width),
     ] as const;
     if (title.length && cProfiles) {
       for (const [index, frame] of [left, right].entries()) {
@@ -349,8 +346,6 @@ export function mountDotHands(canvas: HTMLCanvasElement, reduced: MediaQueryList
     const box = canvas.getBoundingClientRect();
     const { width, height } = box;
     if (!width || !height) return;
-    const logoTop = logos ? logos.getBoundingClientRect().top - box.top - 7 : height;
-    fingerBottom = Math.min(logoTop, height * .99);
     const dpr = Math.min(2, window.devicePixelRatio || 1);
     if (grid && grid.width === width && grid.height === height && grid.dpr === dpr) {
       measureTitle(box, grid);
@@ -388,7 +383,6 @@ export function mountDotHands(canvas: HTMLCanvasElement, reduced: MediaQueryList
   observer.observe(canvas);
   if (copy) observer.observe(copy);
   if (nav) observer.observe(nav);
-  if (logos) observer.observe(logos);
   document.fonts.addEventListener('loadingdone', resize);
   window.addEventListener('resize', resize, { passive: true });
   reduced.addEventListener('change', updateMotion);

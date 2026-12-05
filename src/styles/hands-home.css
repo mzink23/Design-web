@@ -20,7 +20,7 @@ html[data-hands-home] { background: #f7f7f5; }
 .hands-home :focus-visible { outline: 2px solid var(--hands-ink); outline-offset: 4px; }
 .hands-home a { touch-action: manipulation; }
 .hands-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
-.hands-nav, .hands-copy, .hands-logos { z-index: 3; }
+.hands-nav, .hands-copy { z-index: 3; }
 .hands-nav {
   position: relative;
   display: flex;
@@ -89,25 +89,6 @@ html[data-hands-home] { background: #f7f7f5; }
   transition: opacity .3s ease, transform .3s ease, filter .3s ease;
 }
 .hands-cta .hands-pill { padding: 11px 20px; transition-duration: .3s; }
-.hands-logos {
-  position: absolute;
-  inset-inline: 0;
-  bottom: calc(clamp(28px, 6vh, 64px) + env(safe-area-inset-bottom, 0px));
-  padding-inline: max(16px, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
-  margin: 0;
-  list-style: none;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 14px clamp(26px, 4.6vw, 66px);
-  color: #8d8d8d;
-  font-size: clamp(14px, 1.18vw, 17px);
-  font-weight: 500;
-  letter-spacing: -.01em;
-}
-.hands-logos li { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; }
-.hands-logos svg { flex: none; fill: currentColor; }
 @media (hover: hover) and (pointer: fine) {
   .hands-nav-link:hover { color: #000; }
   .hands-pill:hover { transform: translateY(-1px); }
@@ -137,13 +118,11 @@ html[data-hands-home] { background: #f7f7f5; }
     justify-self: end;
   }
   .hands-copy { top: 20%; }
-  .hands-logos { display: grid; grid-template-columns: repeat(3, max-content); gap: 14px 24px; font-size: 13px; }
 }
 @media (max-width: 345px) {
   .hands-nav { padding-inline: max(12px, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px)); }
   .hands-brand { font-size: 13.5px; }
   .hands-copy h1 { font-size: clamp(30px, 11vw, 38px); }
-  .hands-logos { gap: 14px 12px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .hands-pill, .hands-nav-link, .hands-cta::before { transition: none; }
