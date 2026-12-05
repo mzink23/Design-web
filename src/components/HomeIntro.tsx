@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import { animate } from 'motion/react';
 import ThoughtLine from './ThoughtLine';
@@ -7,7 +8,12 @@ import './HomeIntro.css';
 const EASE_OUT = [0.23, 1, 0.32, 1] as const;
 const EASE_IN_OUT = [0.77, 0, 0.175, 1] as const;
 const SCRAMBLE = '·:+=*#%/\\<>!?01';
-const label = 'Thinking…';
+const label = '正在构思…';
+const doneLabel = '构思完成！';
+const settleDuration = 320;
+const completionHold = 1000;
+
+type LoadStep = { label: string; ready: Promise<unknown> };
 
 type ExitGlyph = {
   el: HTMLElement;
@@ -43,7 +49,11 @@ function captureLine(layer: HTMLElement, thought: HTMLElement) {
 
   const icon = thought.querySelector<HTMLElement>('.thought-line__glyph');
   if (icon?.firstChild) add(icon, icon.getBoundingClientRect(), '', icon.firstChild.cloneNode(true));
-  for (const original of thought.querySelectorAll<HTMLElement>('.thought-line__breath, .thought-line__timer')) {
+  const active = thought.querySelector<HTMLElement>('.thought-line__text[data-active]');
+  const sources = [active?.querySelector<HTMLElement>('.thought-line__breath') ?? active,
+    thought.querySelector<HTMLElement>('.thought-line__timer')];
+  for (const original of sources) {
+    if (!original) continue;
     const node = original.firstChild;
     if (!(node instanceof Text)) continue;
     for (let index = 0; index < node.length; index++) {
@@ -57,12 +67,14 @@ function captureLine(layer: HTMLElement, thought: HTMLElement) {
   return glyphs;
 }
 
-function HomeIntro({ ready, done }: { ready: Promise<unknown>; done: () => void }) {
+function HomeIntro({ steps, done }: { steps: readonly LoadStep[]; done: () => void }) {
   const frame = useRef<HTMLDivElement>(null);
   const thought = useRef<HTMLDivElement>(null);
   const scramble = useRef<HTMLDivElement>(null);
   const divider = useRef<HTMLDivElement>(null);
   const [showThought, setShowThought] = useState(true);
+  const [stepCount, setStepCount] = useState(1);
+  const [elapsed, setElapsed] = useState<number>();
 
   useEffect(() => {
     const scene = frame.current;
@@ -75,17 +87,31 @@ function HomeIntro({ ready, done }: { ready: Promise<unknown>; done: () => void 
     const startReduced = reduced.matches;
     const animations: Array<{ stop: () => void }> = [];
     let disposed = false;
-    let minimum = 0;
+    let timer = 0;
     let deadline = 0;
 
     const finishForReducedMotion = () => { if (reduced.matches) done(); };
     reduced.addEventListener('change', finishForReducedMotion);
 
+    const wait = (ms: number) => new Promise<void>(resolve => { timer = window.setTimeout(resolve, ms); });
+
     async function present(scene: HTMLDivElement, original: HTMLDivElement, letters: HTMLDivElement, line: HTMLDivElement) {
-      const minimumView = new Promise<void>(resolve => { minimum = window.setTimeout(resolve, startReduced ? 360 : 1450); });
-      const readinessDeadline = new Promise<void>(resolve => { deadline = window.setTimeout(resolve, 6200); });
-      await Promise.all([minimumView, Promise.race([ready, readinessDeadline])]);
+      const readinessDeadline = new Promise<false>(resolve => { deadline = window.setTimeout(() => resolve(false), 5200); });
+      for (const [index, step] of steps.entries()) {
+        setStepCount(index + 1);
+        // Cached milestones still get a readable beat. An outstanding milestone holds the current row.
+        const [available] = await Promise.all([
+          Promise.race([step.ready.then(() => true, () => false), readinessDeadline]),
+          wait(startReduced ? 140 : 220),
+        ]);
+        if (disposed) return;
+        if (!available) break;
+      }
       window.clearTimeout(deadline);
+
+      scene.dataset.phase = 'settled';
+      flushSync(() => setElapsed(performance.now() / 1000));
+      await wait(completionHold + (startReduced ? 0 : settleDuration));
       if (disposed) return;
 
       if (startReduced) {
@@ -146,19 +172,32 @@ function HomeIntro({ ready, done }: { ready: Promise<unknown>; done: () => void 
     void present(scene, original, letters, line).catch(() => { if (!disposed) done(); });
     return () => {
       disposed = true;
-      window.clearTimeout(minimum);
+      window.clearTimeout(timer);
       window.clearTimeout(deadline);
       reduced.removeEventListener('change', finishForReducedMotion);
       animations.forEach(animation => animation.stop());
     };
-  }, [ready, done]);
+  }, [steps, done]);
 
   return (
     <div className="home-intro" data-phase="loading" ref={frame}>
       <div className="home-intro__panel home-intro__panel--left" aria-hidden="true" />
       <div className="home-intro__panel home-intro__panel--right" aria-hidden="true" />
       <div className="home-intro__thought" ref={thought}>
-        {showThought && <ThoughtLine label={label} doneLabel={label} collapsible={false} shimmer={false} fontSize={16} />}
+        {showThought && (
+          <ThoughtLine
+            label={label}
+            doneLabel={doneLabel}
+            steps={steps.slice(0, stepCount).map(step => step.label)}
+            collapsible={false}
+            shimmer={false}
+            working={elapsed === undefined}
+            elapsed={elapsed}
+            timerStart={0}
+            settleDuration={settleDuration}
+            fontSize={16}
+          />
+        )}
       </div>
       <div className="home-intro__scramble" ref={scramble} aria-hidden="true" />
       <div className="home-intro__divider" ref={divider} aria-hidden="true" />
@@ -166,9 +205,9 @@ function HomeIntro({ ready, done }: { ready: Promise<unknown>; done: () => void 
   );
 }
 
-export function mountHomeIntro(host: HTMLElement, ready: Promise<unknown>) {
+export function mountHomeIntro(host: HTMLElement, steps: readonly LoadStep[]) {
   const root = createRoot(host);
   const done = () => host.dispatchEvent(new Event('home-intro:done'));
   host.addEventListener('home-intro:done', () => queueMicrotask(() => root.unmount()), { once: true });
-  root.render(<HomeIntro ready={ready} done={done} />);
+  root.render(<HomeIntro steps={steps} done={done} />);
 }

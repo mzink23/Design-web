@@ -137,8 +137,13 @@ const initialAssets = preload(Array.from(page.querySelectorAll('img[data-preload
 
 const introHost = document.getElementById('home-preloader');
 if (introHost) {
-  const introReady = Promise.all([initialAssets, hands?.ready]);
+  const introSteps = [
+    { label: '搭建首页结构', ready: Promise.resolve() },
+    { label: '加载界面字体', ready: document.fonts.ready },
+    { label: '解码双手素材', ready: hands?.artworkReady ?? Promise.resolve() },
+    { label: '准备首屏动画', ready: Promise.all([initialAssets, hands?.ready]) },
+  ];
   void import('./components/HomeIntro').then(({ mountHomeIntro }) => {
-    if (introHost.isConnected) mountHomeIntro(introHost, introReady);
+    if (introHost.isConnected) mountHomeIntro(introHost, introSteps);
   }).catch(() => introHost.dispatchEvent(new Event('home-intro:done')));
 }

@@ -36,6 +36,7 @@ type ThoughtLineProps = {
   working?: boolean;
   settleAfter?: number;
   elapsed?: number;
+  timerStart?: number;
   showTimer?: boolean;
   onSettle?: (seconds: number) => void;
   className?: string;
@@ -62,6 +63,7 @@ export default function ThoughtLine({
   working = true,
   settleAfter = 0,
   elapsed,
+  timerStart,
   showTimer = true,
   onSettle,
   className = '',
@@ -145,15 +147,15 @@ export default function ThoughtLine({
       return;
     }
     if (!isWorking) return;
-    const startedAt = performance.now();
-    paint(0);
+    const startedAt = timerStart ?? performance.now();
+    paint(Math.floor((performance.now() - startedAt) / 100));
     const id = window.setInterval(() => {
       const ds = Math.floor((performance.now() - startedAt) / 100);
       paint(ds);
       if (settleAfter > 0 && ds >= Math.round(settleAfter * 10)) setAutoSettled(true);
     }, 100);
     return () => window.clearInterval(id);
-  }, [isWorking, elapsed, settleAfter]);
+  }, [isWorking, elapsed, settleAfter, timerStart]);
 
   useLayoutEffect(() => {
     const t = timerRef.current;

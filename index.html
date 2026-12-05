@@ -30,12 +30,15 @@
         const app = document.getElementById('app');
         const intro = document.createElement('div');
         intro.id = 'home-preloader';
+        const previousOverflow = document.body.style.overflow;
+        document.body.style.overflow = 'hidden';
         app.inert = true;
         app.after(intro);
         const deadline = setTimeout(() => intro.dispatchEvent(new Event('home-intro:done')), 10500);
         intro.addEventListener('home-intro:done', () => {
           clearTimeout(deadline);
           intro.remove();
+          document.body.style.overflow = previousOverflow;
           app.inert = false;
         }, { once: true });
         intro.addEventListener('wheel', event => {

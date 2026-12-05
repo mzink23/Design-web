@@ -392,6 +392,8 @@ export function mountDotHands(canvas: HTMLCanvasElement, reduced: MediaQueryList
   const sheetC = cSource ? new Image() : undefined;
   let cSettled = !sheetC;
   let cTimeout: number | undefined;
+  let finishArtwork!: () => void;
+  const artworkReady = new Promise<void>(resolve => { finishArtwork = resolve; });
   let finishReady!: () => void;
   const ready = new Promise<void>(resolve => { finishReady = resolve; });
 
@@ -430,11 +432,16 @@ export function mountDotHands(canvas: HTMLCanvasElement, reduced: MediaQueryList
       B: [makeTile(sheet, sourceRects[2]), makeTile(sheet, sourceRects[3])],
     };
     startWhenReady();
+    finishArtwork();
   };
-  sheet.onerror = finishReady;
+  sheet.onerror = () => {
+    finishArtwork();
+    finishReady();
+  };
   sheet.src = source;
 
   return {
+    artworkReady,
     ready,
     update() {
       if (startedAt !== undefined && !manual && !reduced.matches) render((performance.now() - startedAt) / 1000);
@@ -447,6 +454,7 @@ export function mountDotHands(canvas: HTMLCanvasElement, reduced: MediaQueryList
       copy?.style.removeProperty('translate');
       sheet.onload = null;
       sheet.onerror = null;
+      finishArtwork();
       finishReady();
       window.clearTimeout(cTimeout);
       if (sheetC) sheetC.onload = sheetC.onerror = null;

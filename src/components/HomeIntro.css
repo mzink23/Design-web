@@ -17,11 +17,27 @@
 
 .home-intro__thought { position: relative; display: grid; place-items: center; }
 .home-intro__thought .thought-line__head { display: flex; }
-.home-intro:not([data-phase="loading"]):not([data-phase="reduced"]) .home-intro__thought { visibility: hidden; }
-.home-intro__thought .thought-line__timer {
+.home-intro:is([data-phase="scramble"], [data-phase="panels"], [data-phase="divider"]) .home-intro__thought { visibility: hidden; }
+.home-intro__thought .thought-line[data-working] .thought-line__timer {
   animation: home-intro-timer 1.6s cubic-bezier(.77, 0, .175, 1) infinite;
 }
+.home-intro__thought .thought-line__trace {
+  position: absolute;
+  inset: 100% auto auto 0;
+  min-width: max-content;
+  color: #babbb7;
+  font-size: 13px;
+}
+.home-intro__thought .thought-line__steps { gap: .5em; padding: .8em 0 .25em .2em; }
+.home-intro__thought .thought-line__step {
+  align-items: center;
+  animation: home-intro-step .22s cubic-bezier(.23, 1, .32, 1) both;
+}
 @keyframes home-intro-timer { 0%, 100% { opacity: .57; } 50% { opacity: .88; } }
+@keyframes home-intro-step {
+  from { opacity: 0; transform: translateY(5px); }
+  to { opacity: 1; transform: none; }
+}
 
 .home-intro__scramble { position: absolute; inset: 0; pointer-events: none; }
 .home-intro__glyph {
@@ -44,5 +60,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .home-intro__thought .thought-line__timer { animation: none; }
+  .home-intro__thought .thought-line[data-working] .thought-line__timer,
+  .home-intro__thought .thought-line__step { animation: none; }
 }
