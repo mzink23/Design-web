@@ -8,7 +8,7 @@ import './HomeIntro.css';
 const EASE_OUT = [0.23, 1, 0.32, 1] as const;
 const EASE_IN_OUT = [0.77, 0, 0.175, 1] as const;
 const SCRAMBLE = '·:+=*#%/\\<>!?01';
-const label = '正在构思…';
+const label = '正在构思网页…';
 const doneLabel = '构思完成！';
 const settleDuration = 320;
 const completionHold = 1000;

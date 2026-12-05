@@ -17,6 +17,8 @@
 
 .home-intro__thought { position: relative; display: grid; place-items: center; }
 .home-intro__thought .thought-line__head { display: flex; }
+.home-intro__thought .thought-line__label { position: relative; }
+.home-intro__thought .thought-line__text:not([data-active]) { position: absolute; inset: 0 auto auto 0; }
 .home-intro:is([data-phase="scramble"], [data-phase="panels"], [data-phase="divider"]) .home-intro__thought { visibility: hidden; }
 .home-intro__thought .thought-line[data-working] .thought-line__timer {
   animation: home-intro-timer 1.6s cubic-bezier(.77, 0, .175, 1) infinite;

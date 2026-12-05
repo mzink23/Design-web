@@ -138,10 +138,10 @@ const initialAssets = preload(Array.from(page.querySelectorAll('img[data-preload
 const introHost = document.getElementById('home-preloader');
 if (introHost) {
   const introSteps = [
-    { label: '搭建首页结构', ready: Promise.resolve() },
-    { label: '加载界面字体', ready: document.fonts.ready },
-    { label: '解码双手素材', ready: hands?.artworkReady ?? Promise.resolve() },
-    { label: '准备首屏动画', ready: Promise.all([initialAssets, hands?.ready]) },
+    { label: '检查一下这个用户的成分', ready: Promise.resolve() },
+    { label: '嗯...什么都没检测到呢', ready: document.fonts.ready },
+    { label: '靠，好像来不及构思了', ready: hands?.artworkReady ?? Promise.resolve() },
+    { label: '算了，就这样吧！', ready: Promise.all([initialAssets, hands?.ready]) },
   ];
   void import('./components/HomeIntro').then(({ mountHomeIntro }) => {
     if (introHost.isConnected) mountHomeIntro(introHost, introSteps);
