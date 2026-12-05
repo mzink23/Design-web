@@ -1,7 +1,7 @@
 import '../styles/knight-print.css';
 
-const source = `${import.meta.env.BASE_URL}assets/knight-in-flowers.png`;
-const rasterWidth = 480;
+const source = `${import.meta.env.BASE_URL}assets/knight-in-flowers.png?v=watercolor`;
+const rasterWidth = 1440;
 const whiteThreshold = 245; // Pixels above this value in all three RGB channels become transparent.
 const cellSize = 6; // Grid spacing in pixels at the raster's reference width.
 const glyphs = '@#%*+=-:.';
@@ -18,7 +18,7 @@ function createLayer(width: number, height: number) {
   return canvas;
 }
 
-async function preparePrint(): Promise<PrintLayers> {
+async function preparePrint(displayWidth: number): Promise<PrintLayers> {
   const image = new Image();
   image.src = source;
   await image.decode();
@@ -39,7 +39,7 @@ async function preparePrint(): Promise<PrintLayers> {
   }
   cutoutContext.putImageData(pixels, 0, 0);
 
-  const ratio = Math.min(2, window.devicePixelRatio || 1);
+  const ratio = Math.max(1, Math.min(2, displayWidth / rasterWidth * (window.devicePixelRatio || 1)));
   const rasterHeight = rasterWidth / aspectRatio;
   const illustration = createLayer(Math.round(rasterWidth * ratio), Math.round(rasterHeight * ratio));
   const illustrationContext = illustration.getContext('2d')!;
@@ -79,6 +79,7 @@ function copyLayer(target: HTMLCanvasElement, raster: HTMLCanvasElement) {
 export function mountKnightPrint(surface: HTMLElement) {
   const illustration = surface.querySelector<HTMLCanvasElement>('.knight-print__image')!;
   const ascii = surface.querySelector<HTMLCanvasElement>('.knight-print__ascii')!;
+  const lines = surface.closest('.pencil-reading')?.querySelectorAll('.line-item');
   const life = new AbortController();
   const { signal } = life;
   let point: { x: number; y: number } | undefined;
@@ -108,6 +109,16 @@ export function mountKnightPrint(surface: HTMLElement) {
     if (ready && nearViewport && !frame) frame = requestAnimationFrame(updateMask);
   }
 
+  function markOverlappingLines() {
+    if (!ready) return;
+    const art = surface.getBoundingClientRect();
+    for (const line of lines ?? []) {
+      const bounds = line.getBoundingClientRect();
+      line.toggleAttribute('data-knight-overlap',
+        bounds.right > art.left && bounds.left < art.right && bounds.bottom > art.top && bounds.top < art.bottom);
+    }
+  }
+
   const observer = new IntersectionObserver(([entry]) => {
     nearViewport = entry.isIntersecting;
     if (!nearViewport) {
@@ -116,7 +127,7 @@ export function mountKnightPrint(surface: HTMLElement) {
     }
     if (!loading) {
       loading = true;
-      preparedPrint ??= preparePrint().catch(error => {
+      preparedPrint ??= preparePrint(surface.clientWidth).catch(error => {
         preparedPrint = undefined;
         throw error;
       });
@@ -126,6 +137,7 @@ export function mountKnightPrint(surface: HTMLElement) {
         copyLayer(illustration, layers.illustration);
         copyLayer(ascii, layers.ascii);
         ready = true;
+        markOverlappingLines();
         requestMask();
       }).catch(() => {
         // A missing decoration should not affect the reading or drawing area.
@@ -151,7 +163,10 @@ export function mountKnightPrint(surface: HTMLElement) {
   }, { passive: true, signal });
   window.addEventListener('blur', clearPointer, { signal });
   window.addEventListener('scroll', requestMask, { passive: true, signal });
-  window.addEventListener('resize', requestMask, { passive: true, signal });
+  window.addEventListener('resize', () => {
+    markOverlappingLines();
+    requestMask();
+  }, { passive: true, signal });
 
   return () => {
     life.abort();
