@@ -2,11 +2,11 @@ import { useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import { animate } from 'motion/react';
+import { exitIntroGrid, HomeIntroGrid, openIntroGrid } from './HomeIntroGrid';
 import ThoughtLine from './ThoughtLine';
 import './HomeIntro.css';
 
 const EASE_OUT = [0.23, 1, 0.32, 1] as const;
-const EASE_IN_OUT = [0.77, 0, 0.175, 1] as const;
 const SCRAMBLE = '·:+=*#%/\\<>!?01';
 const label = '正在构思网页…';
 const doneLabel = '构思完成！';
@@ -71,7 +71,6 @@ function HomeIntro({ steps, done }: { steps: readonly LoadStep[]; done: () => vo
   const frame = useRef<HTMLDivElement>(null);
   const thought = useRef<HTMLDivElement>(null);
   const scramble = useRef<HTMLDivElement>(null);
-  const divider = useRef<HTMLDivElement>(null);
   const [showThought, setShowThought] = useState(true);
   const [stepCount, setStepCount] = useState(1);
   const [elapsed, setElapsed] = useState<number>();
@@ -80,9 +79,7 @@ function HomeIntro({ steps, done }: { steps: readonly LoadStep[]; done: () => vo
     const scene = frame.current;
     const original = thought.current;
     const letters = scramble.current;
-    const line = divider.current;
-    if (!scene || !original || !letters || !line) return;
-    const panels = Array.from(scene.querySelectorAll<HTMLElement>('.home-intro__panel'));
+    if (!scene || !original || !letters) return;
     const reduced = matchMedia('(prefers-reduced-motion: reduce)');
     const startReduced = reduced.matches;
     const animations: Array<{ stop: () => void }> = [];
@@ -95,7 +92,7 @@ function HomeIntro({ steps, done }: { steps: readonly LoadStep[]; done: () => vo
 
     const wait = (ms: number) => new Promise<void>(resolve => { timer = window.setTimeout(resolve, ms); });
 
-    async function present(scene: HTMLDivElement, original: HTMLDivElement, letters: HTMLDivElement, line: HTMLDivElement) {
+    async function present(scene: HTMLDivElement, original: HTMLDivElement, letters: HTMLDivElement) {
       const readinessDeadline = new Promise<false>(resolve => { deadline = window.setTimeout(() => resolve(false), 5200); });
       for (const [index, step] of steps.entries()) {
         setStepCount(index + 1);
@@ -153,23 +150,23 @@ function HomeIntro({ steps, done }: { steps: readonly LoadStep[]; done: () => vo
       letters.replaceChildren();
 
       scene.dataset.phase = 'panels';
-      const split = animate(line, { opacity: [0, .85] }, { duration: .2, ease: EASE_OUT });
-      const shrink = panels.map((panel, index) => animate(panel, {
-        transform: ['translateX(0) scale(1)', `translateX(${index === 0 ? -12 : 12}px) scale(.045, .026)`],
-        opacity: [1, 1, 0],
-      }, { duration: .78, ease: EASE_IN_OUT, opacity: { times: [0, .82, 1] } }));
-      animations.push(split, ...shrink);
-      await Promise.all([split, ...shrink]);
+      const windows = openIntroGrid(scene);
+      animations.push(...windows);
+      await Promise.all(windows);
+      if (disposed) return;
+
+      scene.dataset.phase = 'grid-hold';
+      await wait(200);
       if (disposed) return;
 
       scene.dataset.phase = 'divider';
-      const out = animate(line, { transform: ['translateY(0)', 'translateY(-105%)'] }, { duration: .44, ease: EASE_IN_OUT });
-      animations.push(out);
-      await out;
+      const exit = exitIntroGrid(scene);
+      animations.push(...exit);
+      await Promise.all(exit);
       if (!disposed) done();
     }
 
-    void present(scene, original, letters, line).catch(() => { if (!disposed) done(); });
+    void present(scene, original, letters).catch(() => { if (!disposed) done(); });
     return () => {
       disposed = true;
       window.clearTimeout(timer);
@@ -181,8 +178,7 @@ function HomeIntro({ steps, done }: { steps: readonly LoadStep[]; done: () => vo
 
   return (
     <div className="home-intro" data-phase="loading" ref={frame}>
-      <div className="home-intro__panel home-intro__panel--left" aria-hidden="true" />
-      <div className="home-intro__panel home-intro__panel--right" aria-hidden="true" />
+      <HomeIntroGrid />
       <div className="home-intro__thought" ref={thought}>
         {showThought && (
           <ThoughtLine
@@ -200,7 +196,6 @@ function HomeIntro({ steps, done }: { steps: readonly LoadStep[]; done: () => vo
         )}
       </div>
       <div className="home-intro__scramble" ref={scramble} aria-hidden="true" />
-      <div className="home-intro__divider" ref={divider} aria-hidden="true" />
     </div>
   );
 }
