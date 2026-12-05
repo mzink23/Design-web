@@ -1,3 +1,5 @@
+import pencilReadingMarkup from '../components/pencil-reading.html?raw';
+
 export function HomePage() {
   return `<section class="hands-home" aria-labelledby="hero-title">
     <canvas class="hands-canvas" aria-hidden="true"></canvas>
@@ -21,5 +23,6 @@ export function HomePage() {
       <li><svg width="17" height="17" viewBox="0 0 20 20" aria-hidden="true"><path d="M1 17L7 6l3 5 3-7 6 13z"/></svg>Solstice</li>
       <li><svg width="17" height="17" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1l9 4-9 4-9-4zm-9 8l9 4 9-4v3l-9 4-9-4zm0 5l9 4 9-4v2l-9 4-9-4z"/></svg>Parallax</li>
     </ul>
-  </section>`;
+  </section>
+  ${pencilReadingMarkup}`;
 }

@@ -9,7 +9,7 @@ const windows = [
   { hand: 1, start: 10.4, end: 12 },
   { hand: 0, start: 14.6, end: 16.2 },
 ] as const;
-const chance = .25;
+const chance = .1;
 const poseSeed = 23;
 const pairedDelay = 2;
 

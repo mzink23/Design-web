@@ -2,6 +2,7 @@ import './styles/tokens.css';
 import './styles/reset.css';
 import './styles/layout.css';
 import './styles/hands-home.css';
+import './styles/pencil-reading.css';
 import { preload } from './core/AssetLoader';
 import { StudioAudio } from './core/Audio';
 import { Router } from './core/Router';
@@ -9,6 +10,7 @@ import { SmoothScroll } from './core/SmoothScroll';
 import { Ticker } from './core/Ticker';
 import { Cursor } from './components/Cursor';
 import { mountDotHands } from './components/DotHands';
+import { mountPencilReading } from './components/PencilReading';
 import { headerMarkup, setupHeader } from './components/Header';
 import { Preloader, preloaderMarkup } from './components/Preloader';
 import { revealText } from './components/SplitText';
@@ -46,6 +48,7 @@ const loader = new Preloader(app.querySelector('.loader')!);
 let stage: Stage | undefined;
 let pendingStage: Promise<void> | undefined;
 let hands: ReturnType<typeof mountDotHands>;
+let handsVisible = true;
 let cleanPage = () => {};
 
 function readyStage() {
@@ -96,11 +99,20 @@ new Router(app.querySelector('.curtain')!, reduced, (path, y, focus) => {
   readyStage();
   const handsCanvas = page.querySelector<HTMLCanvasElement>('.hands-canvas');
   hands = handsCanvas ? mountDotHands(handsCanvas, reduced) : undefined;
+  handsVisible = true;
+  const handsVisibility = handsCanvas && new IntersectionObserver(([entry]) => {
+    handsVisible = entry.isIntersecting;
+  });
+  if (handsCanvas) handsVisibility?.observe(handsCanvas);
+  const pencilReading = page.querySelector<HTMLElement>('#pencil-reading');
+  const stopPencil = pencilReading ? mountPencilReading(pencilReading, reduced) : undefined;
   const stopReveal = revealText(page, reduced);
   const stopTrack = mountWorkTrack(page, reduced);
   mountContact(page);
   cleanPage = () => {
+    handsVisibility?.disconnect();
     hands?.dispose();
+    stopPencil?.();
     stopReveal();
     stopTrack();
   };
@@ -109,7 +121,7 @@ new Router(app.querySelector('.curtain')!, reduced, (path, y, focus) => {
 new Ticker((dt, time) => {
   scroll.update(dt);
   cursor.update(dt);
-  hands?.update();
+  if (handsVisible) hands?.update();
   if (!reduced.matches) stage?.update(dt, time, scroll.velocity, cursor.pointer);
 });
 reduced.addEventListener('change', () => {
