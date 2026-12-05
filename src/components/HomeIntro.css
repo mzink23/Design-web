@@ -1,0 +1,48 @@
+.home-intro {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: #f0f0ee;
+  font-family: Inter, Arial, sans-serif;
+}
+
+.home-intro__panel {
+  position: absolute;
+  inset-block: 0;
+  background: #000;
+}
+.home-intro__panel--left { left: 0; right: calc(50% - .5px); transform-origin: right center; }
+.home-intro__panel--right { left: calc(50% - .5px); right: 0; transform-origin: left center; }
+
+.home-intro__thought { position: relative; display: grid; place-items: center; }
+.home-intro__thought .thought-line__head { display: flex; }
+.home-intro:not([data-phase="loading"]):not([data-phase="reduced"]) .home-intro__thought { visibility: hidden; }
+.home-intro__thought .thought-line__timer {
+  animation: home-intro-timer 1.6s cubic-bezier(.77, 0, .175, 1) infinite;
+}
+@keyframes home-intro-timer { 0%, 100% { opacity: .57; } 50% { opacity: .88; } }
+
+.home-intro__scramble { position: absolute; inset: 0; pointer-events: none; }
+.home-intro__glyph {
+  position: absolute;
+  display: grid;
+  height: 1em;
+  min-width: .7em;
+  place-items: center;
+  line-height: 1;
+  transform: translate(-50%, -50%);
+}
+.home-intro__glyph svg { width: 1em; height: 1em; display: block; }
+
+.home-intro__divider {
+  position: absolute;
+  inset: 0 auto 0 50%;
+  width: 1px;
+  background: #787875;
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-intro__thought .thought-line__timer { animation: none; }
+}

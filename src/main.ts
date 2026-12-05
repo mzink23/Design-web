@@ -131,6 +131,14 @@ reduced.addEventListener('change', () => {
   if (reduced.matches) stage?.disable();
   else readyStage();
 });
-void preload(Array.from(page.querySelectorAll('img[data-preload]')), (done, total) => {
+const initialAssets = preload(Array.from(page.querySelectorAll('img[data-preload]')), (done, total) => {
   loader.showProgress(done, total);
 }).then(() => loader.dismiss(reduced.matches));
+
+const introHost = document.getElementById('home-preloader');
+if (introHost) {
+  const introReady = Promise.all([initialAssets, hands?.ready]);
+  void import('./components/HomeIntro').then(({ mountHomeIntro }) => {
+    if (introHost.isConnected) mountHomeIntro(introHost, introReady);
+  }).catch(() => introHost.dispatchEvent(new Event('home-intro:done')));
+}

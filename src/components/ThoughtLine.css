@@ -1,0 +1,95 @@
+.thought-line {
+  color: var(--tl-color);
+  font-size: var(--tl-font);
+  line-height: 1.4;
+}
+
+.thought-line__head {
+  display: inline-flex;
+  align-items: center;
+  gap: .55em;
+  border: 0;
+  padding: 0;
+  color: inherit;
+  background: none;
+  font: inherit;
+  text-align: left;
+  white-space: nowrap;
+  cursor: default;
+}
+
+.thought-line__head[data-toggle] { cursor: pointer; }
+.thought-line__glyph {
+  display: grid;
+  width: 1em;
+  height: 1em;
+  flex: none;
+  place-items: center;
+  color: var(--tl-glyph);
+}
+.thought-line__dot { width: .35em; height: .35em; border-radius: 50%; background: currentColor; }
+.thought-line__label { display: inline-grid; }
+.thought-line__text {
+  grid-area: 1 / 1;
+  justify-self: start;
+  opacity: 0;
+  filter: blur(var(--tl-blur));
+  transition: opacity var(--tl-settle) ease, filter var(--tl-settle) ease;
+}
+.thought-line__text[data-active] { opacity: 1; filter: none; }
+.thought-line__breath { display: inline-block; }
+.thought-line__breath[data-shimmer] {
+  color: transparent;
+  background: linear-gradient(105deg, var(--tl-color) 40%, #fff 50%, var(--tl-color) 60%) 100% 50% / 230% auto;
+  background-clip: text;
+  animation: thought-line-shimmer var(--tl-shimmer) linear infinite;
+}
+.thought-line__timer {
+  display: inline-block;
+  opacity: .64;
+  font-variant-numeric: tabular-nums;
+  transition: transform var(--tl-settle) cubic-bezier(.23, 1, .32, 1), opacity var(--tl-settle) ease;
+}
+.thought-line__timer[data-done] { opacity: .82; }
+.thought-line__chevron { display: none; opacity: .64; }
+.thought-line__chevron[data-on] {
+  display: grid;
+  place-items: center;
+  transition: transform var(--tl-settle) cubic-bezier(.23, 1, .32, 1);
+}
+.thought-line[data-open] .thought-line__chevron { transform: rotate(180deg); }
+.thought-line__trace {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition: grid-template-rows var(--tl-settle) cubic-bezier(.23, 1, .32, 1), opacity var(--tl-settle) ease;
+}
+.thought-line__trace[data-open] { grid-template-rows: 1fr; opacity: 1; }
+.thought-line__fold { overflow: hidden; }
+.thought-line__steps { display: grid; gap: .35em; padding: .5em 0 .25em 1.55em; }
+.thought-line__step { display: flex; align-items: baseline; gap: .55em; }
+.thought-line__mark { display: inline-flex; width: 1em; flex: none; justify-content: center; align-items: center; }
+.thought-line__pulse {
+  width: .32em;
+  height: .32em;
+  border-radius: 50%;
+  background: currentColor;
+  animation: thought-line-pulse 1.6s ease-in-out infinite alternate;
+}
+.thought-line__sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@keyframes thought-line-shimmer { to { background-position: 0 50%; } }
+@keyframes thought-line-pulse { from { opacity: .4; } to { opacity: 1; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .thought-line__text, .thought-line__timer, .thought-line__chevron, .thought-line__trace { transition: none; }
+  .thought-line__pulse { animation: none; }
+}

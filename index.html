@@ -10,9 +10,40 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
     <title>FIELDWORK — Digital studio</title>
+    <style>
+      #home-preloader {
+        position: fixed;
+        inset: 0;
+        z-index: 9999;
+        overflow: hidden;
+        touch-action: none;
+        overscroll-behavior: none;
+      }
+      #home-preloader:empty { background: #000; }
+      html:has(#home-preloader) { overflow: hidden; }
+    </style>
   </head>
   <body>
     <div id="app"></div>
+    <script>
+      if (location.pathname.replace(/\/+$/, '') === '') {
+        const app = document.getElementById('app');
+        const intro = document.createElement('div');
+        intro.id = 'home-preloader';
+        app.inert = true;
+        app.after(intro);
+        const deadline = setTimeout(() => intro.dispatchEvent(new Event('home-intro:done')), 10500);
+        intro.addEventListener('home-intro:done', () => {
+          clearTimeout(deadline);
+          intro.remove();
+          app.inert = false;
+        }, { once: true });
+        intro.addEventListener('wheel', event => {
+          event.preventDefault();
+          event.stopPropagation();
+        }, { passive: false });
+      }
+    </script>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

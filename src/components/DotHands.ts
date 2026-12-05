@@ -392,11 +392,14 @@ export function mountDotHands(canvas: HTMLCanvasElement, reduced: MediaQueryList
   const sheetC = cSource ? new Image() : undefined;
   let cSettled = !sheetC;
   let cTimeout: number | undefined;
+  let finishReady!: () => void;
+  const ready = new Promise<void>(resolve => { finishReady = resolve; });
 
   function startWhenReady() {
     if (!abTiles) return;
     if (cSettled && startedAt === undefined) startedAt = performance.now();
     render(lastTime);
+    if (cSettled) finishReady();
   }
 
   function finishPoseC(result?: TilePair) {
@@ -428,9 +431,11 @@ export function mountDotHands(canvas: HTMLCanvasElement, reduced: MediaQueryList
     };
     startWhenReady();
   };
+  sheet.onerror = finishReady;
   sheet.src = source;
 
   return {
+    ready,
     update() {
       if (startedAt !== undefined && !manual && !reduced.matches) render((performance.now() - startedAt) / 1000);
     },
@@ -441,6 +446,8 @@ export function mountDotHands(canvas: HTMLCanvasElement, reduced: MediaQueryList
       reduced.removeEventListener('change', updateMotion);
       copy?.style.removeProperty('translate');
       sheet.onload = null;
+      sheet.onerror = null;
+      finishReady();
       window.clearTimeout(cTimeout);
       if (sheetC) sheetC.onload = sheetC.onerror = null;
       if (recorder.__render === renderAt) delete recorder.__render;
