@@ -1,6 +1,7 @@
 import '../styles/home-nav.css';
+import wordmark from './home-wordmark.svg?raw';
 
-const brand = '<a class="home-nav-brand" href="/" data-route aria-label="Fieldwork home"><span aria-hidden="true">✳</span> FIELDWORK</a>';
+const brand = `<a class="home-nav-brand" href="/" data-route aria-label="Mz_Ink's Space.">${wordmark}</a>`;
 const links = [
   ['/work', 'Work'],
   ['/about', 'Studio'],
