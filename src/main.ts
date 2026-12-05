@@ -12,6 +12,7 @@ import { Cursor } from './components/Cursor';
 import { mountDotHands } from './components/DotHands';
 import { mountFlowerReading } from './components/FlowerReading';
 import { headerMarkup, setupHeader } from './components/Header';
+import { mountHomeNav } from './components/HomeNav';
 import { Preloader, preloaderMarkup } from './components/Preloader';
 import { revealText } from './components/SplitText';
 import { AboutPage } from './pages/AboutPage';
@@ -91,6 +92,7 @@ new Router(app.querySelector('.curtain')!, reduced, (path, y, focus) => {
   updateHeader(normalized);
   window.scrollTo(0, y);
   scroll.reset();
+  const stopHomeNav = mountHomeNav(page);
   if (focus) {
     page.focus({ preventScroll: true });
     audio.tap();
@@ -110,6 +112,7 @@ new Router(app.querySelector('.curtain')!, reduced, (path, y, focus) => {
   const stopTrack = mountWorkTrack(page, reduced);
   mountContact(page);
   cleanPage = () => {
+    stopHomeNav?.();
     handsVisibility?.disconnect();
     hands?.dispose();
     stopFlowers?.();
