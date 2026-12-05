@@ -1,3 +1,5 @@
+import { mountKnightPrint } from './KnightPrint';
+
 type Point = { x: number; y: number };
 type InkPoint = Point & { width: number };
 type InputPoint = Point & { type: string; pressure: number; time: number };
@@ -13,6 +15,8 @@ type Stroke = {
 };
 
 export function mountPencilReading(root: HTMLElement, reduced: MediaQueryList) {
+  const knight = root.querySelector<HTMLElement>('[data-knight-print]');
+  const stopKnight = knight ? mountKnightPrint(knight) : undefined;
   const canvas = root.querySelector<HTMLCanvasElement>('#ink')!;
   const stage = root.querySelector<HTMLElement>('.pencil-ink-stage')!;
   const ctx = canvas.getContext('2d')!;
@@ -394,6 +398,7 @@ export function mountPencilReading(root: HTMLElement, reduced: MediaQueryList) {
   resize();
 
   return () => {
+    stopKnight?.();
     lifecycle.abort();
     observer.disconnect();
     endStroke({ discard: true });

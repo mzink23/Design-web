@@ -1,0 +1,39 @@
+.knight-print {
+  --ascii-radius: 78px;
+  position: absolute;
+  /* Paint after the paper at layer 1, under the writing canvas at layer 2. */
+  z-index: 1;
+  bottom: 0;
+  left: 0;
+  width: min(48vw, 63svh, clamp(380px, 34vw, 480px));
+  padding-bottom: max(64px, calc(env(safe-area-inset-bottom) + 42px));
+}
+.knight-print,
+.knight-print * {
+  pointer-events: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.knight-print__surface {
+  position: relative;
+  aspect-ratio: 1376 / 768;
+}
+.knight-print canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.knight-print__ascii { visibility: hidden; }
+.knight-print__surface[data-ascii-hover] .knight-print__image {
+  mask-image: radial-gradient(circle at var(--ascii-x) var(--ascii-y),
+    transparent calc(var(--ascii-radius) - .5px), black calc(var(--ascii-radius) + .5px));
+}
+.knight-print__surface[data-ascii-hover] .knight-print__ascii {
+  visibility: visible;
+  clip-path: circle(var(--ascii-radius) at var(--ascii-x) var(--ascii-y));
+}
+@media (max-width: 700px) {
+  .knight-print { width: min(42vw, 280px); }
+}
