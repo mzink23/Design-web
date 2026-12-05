@@ -110,11 +110,12 @@ export function mountFlowerReading(root: HTMLElement, reduced: MediaQueryList) {
     ctx.clearRect(0, 0, width, height);
     if (!visible || !scroll) return;
 
-    // Round inward at native pixel boundaries so no antialiasing leaks past a line.
+    // Leave room for the first cluster's petals and leaves above its text anchor.
+    // Glyphs still start at the first line and all paint ends at the last line.
     const pixelScale = canvas.height / height;
-    const clipTop = Math.max(0, Math.ceil((docStartY - scroll) * pixelScale) / pixelScale);
+    const symbolTop = Math.max(0, Math.ceil((docStartY - scroll) * pixelScale) / pixelScale);
     const clipBottom = Math.min(height, Math.floor((docEndY - scroll) * pixelScale) / pixelScale);
-    if (clipTop >= clipBottom) return;
+    if (clipBottom <= 0) return;
 
     const ambient = !reduced.matches;
     const visibleClusters = [];
@@ -130,26 +131,35 @@ export function mountFlowerReading(root: HTMLElement, reduced: MediaQueryList) {
 
     ctx.save();
     ctx.beginPath();
-    ctx.rect(0, clipTop, width, clipBottom - clipTop);
+    ctx.rect(0, 0, width, clipBottom);
     ctx.clip();
-    for (const foliage of [true, false]) {
+    for (const draw of [drawFoliage, drawFlowers]) {
+      for (const { cluster, localY, stage: growth, coverage } of visibleClusters) {
+        ctx.save();
+        ctx.translate(x + cluster.offset * scale, localY);
+        ctx.scale(scale, scale);
+        draw(ctx, cluster, growth, coverage, time, ambient);
+        ctx.restore();
+      }
+    }
+    if (symbolTop < clipBottom) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(0, symbolTop, width, clipBottom - symbolTop);
+      ctx.clip();
       for (const { cluster, localY, stage: growth, coverage, exit } of visibleClusters) {
         ctx.save();
         ctx.translate(x + cluster.offset * scale, localY);
         ctx.scale(scale, scale);
-        if (foliage) {
-          drawFoliage(ctx, cluster, growth, coverage, time, ambient);
-        } else {
-          drawFlowers(ctx, cluster, growth, coverage, time, ambient);
-          drawSymbols(ctx, cluster, growth, exit, coverage, time, ambient);
-        }
+        drawSymbols(ctx, cluster, growth, exit, coverage, time, ambient);
         ctx.restore();
       }
+      ctx.restore();
     }
 
     // Let the stems taper into the paper on the inside edge of the last line.
     if (docEndY - scroll <= height) {
-      const fadeStart = Math.max(clipTop, clipBottom - 10 * scale);
+      const fadeStart = Math.max(0, clipBottom - 10 * scale);
       const finish = ctx.createLinearGradient(0, fadeStart, 0, clipBottom);
       finish.addColorStop(0, 'transparent');
       finish.addColorStop(1, '#000');
