@@ -107,7 +107,6 @@ export function mountKnightPrint(surface: HTMLElement, reduced: MediaQueryList) 
   const ascii = surface.querySelector<HTMLCanvasElement>('.knight-print__ascii')!;
   const imageContext = illustration.getContext('2d')!;
   const asciiContext = ascii.getContext('2d')!;
-  const lines = surface.closest('.pencil-reading')?.querySelectorAll('.line-item');
   const life = new AbortController();
   const { signal } = life;
   let point: Point | undefined;
@@ -256,16 +255,6 @@ export function mountKnightPrint(surface: HTMLElement, reduced: MediaQueryList) 
     if (print && nearViewport && !frame) frame = requestAnimationFrame(updateMask);
   }
 
-  function markOverlappingLines() {
-    if (!print) return;
-    const art = surface.getBoundingClientRect();
-    for (const line of lines ?? []) {
-      const bounds = line.getBoundingClientRect();
-      line.toggleAttribute('data-knight-overlap',
-        bounds.right > art.left && bounds.left < art.right && bounds.bottom > art.top && bounds.top < art.bottom);
-    }
-  }
-
   const observer = new IntersectionObserver(([entry]) => {
     nearViewport = entry.isIntersecting;
     if (!nearViewport) {
@@ -285,7 +274,6 @@ export function mountKnightPrint(surface: HTMLElement, reduced: MediaQueryList) 
         illustration.width = ascii.width = layers.illustration.width;
         illustration.height = ascii.height = layers.illustration.height;
         imageContext.drawImage(layers.illustration, 0, 0);
-        markOverlappingLines();
         requestMask();
       }).catch(() => {
         // A missing decoration should not affect the reading or drawing area.
@@ -295,7 +283,6 @@ export function mountKnightPrint(surface: HTMLElement, reduced: MediaQueryList) 
   }, { rootMargin: '220px 0px' });
   observer.observe(surface);
 
-  // Pointer movement is still dispatched when the writing section captures a drag.
   window.addEventListener('pointermove', event => {
     if (event.pointerType !== 'mouse') return;
     point = { x: event.clientX, y: event.clientY };
@@ -312,10 +299,7 @@ export function mountKnightPrint(surface: HTMLElement, reduced: MediaQueryList) 
   window.addEventListener('blur', clearPointer, { signal });
   reduced.addEventListener('change', requestMask, { signal });
   window.addEventListener('scroll', requestMask, { passive: true, signal });
-  window.addEventListener('resize', () => {
-    markOverlappingLines();
-    requestMask();
-  }, { passive: true, signal });
+  window.addEventListener('resize', requestMask, { passive: true, signal });
 
   return () => {
     life.abort();

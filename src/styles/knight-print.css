@@ -1,14 +1,10 @@
 .knight-print {
   --knight-width: min(48vw, 63svh, clamp(380px, 34vw, 480px));
   --knight-scale: 2.25;
-  position: absolute;
-  /* Paint after the paper at layer 1, under the writing canvas at layer 2. */
+  position: relative;
   z-index: 1;
-  bottom: 0;
-  left: 0;
   width: 100%;
   overflow: clip;
-  padding-bottom: max(64px, calc(env(safe-area-inset-bottom) + 42px));
 }
 .knight-print,
 .knight-print * {
@@ -31,11 +27,6 @@
 .knight-print__ascii { visibility: hidden; }
 .knight-print__surface[data-ascii-hover] .knight-print__ascii {
   visibility: visible;
-}
-.pencil-reading .line-item[data-knight-overlap] span {
-  paint-order: stroke fill;
-  -webkit-text-stroke: .11em var(--paper);
-  text-shadow: 0 0 .18em var(--paper);
 }
 @media (max-width: 700px) {
   .knight-print { --knight-width: min(42vw, 280px); }
