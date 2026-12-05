@@ -3,10 +3,10 @@ import wordmark from './home-wordmark.svg?raw';
 
 const brand = `<a class="home-nav-brand" href="/" data-route aria-label="Mz_Ink's Space.">${wordmark}</a>`;
 const links = [
-  ['/work', 'Work'],
+  ['/work', '关于我', 'zh-CN'],
   ['/about', 'Studio'],
   ['/contact', 'Contact'],
-].map(([href, label]) => `<a class="home-nav-link" href="${href}" data-route>${label}</a>`).join('');
+].map(([href, label, lang]) => `<a class="home-nav-link" href="${href}" data-route${lang ? ` lang="${lang}"` : ''}>${label}</a>`).join('');
 const cta = `<a class="home-nav-cta" href="/contact" data-route>
   <span>Join the circle</span>
   <span class="home-nav-divider" aria-hidden="true"></span>
@@ -37,40 +37,40 @@ export const homeNavMarkup = `
     </nav>
   </dialog>`;
 
-export function mountHomeNav(page: HTMLElement) {
-  const header = page.querySelector<HTMLElement>('.home-nav_component');
-  const drawer = page.querySelector<HTMLDialogElement>('#home-nav-drawer');
-  if (!header || !drawer) return;
-
+export function setupHomeNav(root: HTMLElement) {
+  const header = root.querySelector<HTMLElement>('.home-nav_component')!;
+  const drawer = root.querySelector<HTMLDialogElement>('#home-nav-drawer')!;
   const toggle = header.querySelector<HTMLButtonElement>('.home-nav-toggle')!;
+  const links = root.querySelectorAll<HTMLAnchorElement>('.home-nav-brand, .home-nav-link');
   const mobile = matchMedia('(max-width: 991px)');
-  const life = new AbortController();
-  const { signal } = life;
   const updateScroll = () => header.toggleAttribute('data-scrolled', window.scrollY > 32);
   const close = () => {
     drawer.close();
     toggle.setAttribute('aria-expanded', 'false');
   };
 
-  updateScroll();
-  window.addEventListener('scroll', updateScroll, { passive: true, signal });
+  window.addEventListener('scroll', updateScroll, { passive: true });
   toggle.addEventListener('click', () => {
     drawer.showModal();
     toggle.setAttribute('aria-expanded', 'true');
-  }, { signal });
+  });
   drawer.addEventListener('click', (event) => {
     if ((event.target as Element).closest('button, a[data-route]')) close();
-  }, { signal });
-  drawer.addEventListener('wheel', (event) => event.stopPropagation(), { passive: true, signal });
+  });
+  drawer.addEventListener('wheel', (event) => event.stopPropagation(), { passive: true });
   drawer.addEventListener('close', () => {
     toggle.setAttribute('aria-expanded', String(drawer.open));
-  }, { signal });
+  });
   mobile.addEventListener('change', () => {
     if (!mobile.matches) close();
-  }, { signal });
+  });
 
-  return () => {
-    life.abort();
+  return (path: string) => {
     if (drawer.open) close();
+    updateScroll();
+    for (const link of links) {
+      if (link.pathname === path) link.setAttribute('aria-current', 'page');
+      else link.removeAttribute('aria-current');
+    }
   };
 }

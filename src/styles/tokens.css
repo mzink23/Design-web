@@ -1,5 +1,6 @@
 :root {
   color-scheme: dark;
+  --light-paper: #f7f7f5;
   --ink: #101211;
   --paper: #eeeee4;
   --accent: #d4fa61;
@@ -9,4 +10,14 @@
   --sans: "Helvetica Neue", Arial, system-ui, sans-serif;
   --mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
   --ease: cubic-bezier(.22, 1, .36, 1);
+}
+
+:root[data-light-inner] {
+  color-scheme: light;
+  background: var(--light-paper);
+  --ink: var(--light-paper);
+  --paper: #161616;
+  --muted: #565653;
+  --line: rgba(22, 22, 22, .2);
+  --accent: #9a4123;
 }

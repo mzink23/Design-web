@@ -12,7 +12,7 @@ import { Cursor } from './components/Cursor';
 import { mountDotHands } from './components/DotHands';
 import { mountFlowerReading } from './components/FlowerReading';
 import { headerMarkup, setupHeader } from './components/Header';
-import { mountHomeNav } from './components/HomeNav';
+import { homeNavMarkup, setupHomeNav } from './components/HomeNav';
 import { Preloader, preloaderMarkup } from './components/Preloader';
 import { revealText } from './components/SplitText';
 import { AboutPage } from './pages/AboutPage';
@@ -25,6 +25,7 @@ import type { Stage } from './webgl/Stage';
 
 const app = document.querySelector<HTMLElement>('#app')!;
 app.innerHTML = `<a href="#main" class="skip">Skip to content</a>
+  ${homeNavMarkup}
   ${headerMarkup}
   <div id="gl-stage" aria-hidden="true" hidden></div>
   <main id="main" tabindex="-1"></main>
@@ -45,6 +46,7 @@ const scroll = new SmoothScroll(reduced);
 const cursor = new Cursor(app.querySelector('.cursor')!);
 const audio = new StudioAudio();
 const updateHeader = setupHeader(app, audio);
+const updateHomeNav = setupHomeNav(app);
 const loader = new Preloader(app.querySelector('.loader')!);
 let stage: Stage | undefined;
 let pendingStage: Promise<void> | undefined;
@@ -85,14 +87,17 @@ new Router(app.querySelector('.curtain')!, reduced, (path, y, focus) => {
   };
   cleanPage();
   const home = normalized === '/';
+  const lightSubpage = normalized === '/work' || normalized === '/about' || normalized === '/contact';
   document.documentElement.toggleAttribute('data-hands-home', home);
-  theme.content = home ? '#f7f7f5' : '#101211';
+  document.documentElement.toggleAttribute('data-shared-nav', home || lightSubpage);
+  document.documentElement.toggleAttribute('data-light-inner', lightSubpage);
+  theme.content = home || lightSubpage ? '#f7f7f5' : '#101211';
   page.innerHTML = view.template();
   document.title = `${view.title} — FIELDWORK`;
   updateHeader(normalized);
   window.scrollTo(0, y);
   scroll.reset();
-  const stopHomeNav = mountHomeNav(page);
+  updateHomeNav(normalized);
   if (focus) {
     page.focus({ preventScroll: true });
     audio.tap();
@@ -112,7 +117,6 @@ new Router(app.querySelector('.curtain')!, reduced, (path, y, focus) => {
   const stopTrack = mountWorkTrack(page, reduced);
   mountContact(page);
   cleanPage = () => {
-    stopHomeNav?.();
     handsVisibility?.disconnect();
     hands?.dispose();
     stopFlowers?.();

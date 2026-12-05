@@ -1,5 +1,9 @@
 @import url('https://fonts.googleapis.com/css2?family=Figtree:wght@600;700&display=swap');
 
+html:not([data-shared-nav]) #app > .home-nav_component,
+[data-shared-nav] #app > .site-header { display: none; }
+[data-light-inner] #main { padding-top: 77px; }
+
 :is(.home-nav_component, .home-nav-drawer) {
   --home-nav-ink: #161616;
   --home-nav-motion: cubic-bezier(.2, .8, .2, 1);
@@ -114,7 +118,7 @@
   overflow-y: auto;
   overscroll-behavior-y: contain;
   border: 0;
-  background: #f7f7f5;
+  background: var(--light-paper);
 }
 
 .home-nav-drawer::backdrop { background: transparent; }
