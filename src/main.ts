@@ -36,11 +36,12 @@ app.innerHTML = `<a href="#main" class="skip">Skip to content</a>
     <a class="text-link meta" href="/contact" data-route>Contact <span aria-hidden="true">↗</span></a>
   </footer>
   <div class="cursor" aria-hidden="true"><span class="cursor-ring meta"></span></div>
-  <div class="curtain" aria-hidden="true"></div>
   ${preloaderMarkup}`;
 
 const page = app.querySelector<HTMLElement>('#main')!;
 const canvasRoot = app.querySelector<HTMLElement>('#gl-stage')!;
+const footer = app.querySelector<HTMLElement>('.site-footer')!;
+const sharedHeader = app.querySelector<HTMLElement>('.home-nav_component')!;
 const theme = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')!;
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const scroll = new SmoothScroll(reduced);
@@ -80,7 +81,14 @@ for (const project of projects) {
   pages[`/work/${project.slug}`] = { title: project.name, template: () => CaseStudyPage(project) };
 }
 
-new Router(app.querySelector('.curtain')!, reduced, (path, y, focus) => {
+function readPageSurface() {
+  const root = document.documentElement;
+  return root.hasAttribute('data-shared-nav')
+    ? getComputedStyle(sharedHeader).getPropertyValue('--home-nav-paper').trim()
+    : getComputedStyle(root).getPropertyValue('--ink').trim();
+}
+
+new Router(page, [canvasRoot, footer], reduced, readPageSurface, (path, y, focus) => {
   const normalized = path.replace(/\/+$/, '') || '/';
   const view = Object.hasOwn(pages, normalized) ? pages[normalized] : {
     title: 'Page unavailable',
@@ -117,7 +125,7 @@ new Router(app.querySelector('.curtain')!, reduced, (path, y, focus) => {
   if (handsCanvas) handsVisibility?.observe(handsCanvas);
   const flowerReading = page.querySelector<HTMLElement>('#flower-reading');
   const stopFlowers = flowerReading ? mountFlowerReading(flowerReading, reduced) : undefined;
-  const stopReveal = revealText(page, reduced);
+  const stopReveal = revealText(page, reduced, focus);
   const stopTrack = mountWorkTrack(page, reduced);
   mountContact(page);
   const aboutRoot = page.querySelector<HTMLElement>('.about-index');

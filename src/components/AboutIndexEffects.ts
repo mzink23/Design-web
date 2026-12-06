@@ -60,6 +60,7 @@ function setupScan(canvas: HTMLCanvasElement) {
 
 function mountScan(scanner: HTMLElement, reduced: MediaQueryList) {
   const canvas = scanner.querySelector('canvas')!;
+  let nearby = false;
   let surface: ReturnType<typeof setupScan>;
   let trigger: ScrollTrigger | undefined;
   const resize = new ResizeObserver(() => {
@@ -78,7 +79,7 @@ function mountScan(scanner: HTMLElement, reduced: MediaQueryList) {
   };
   const update = () => {
     stop();
-    if (reduced.matches) return;
+    if (!nearby || reduced.matches) return;
     surface = setupScan(canvas);
     if (!surface) return;
     const paint = ({ progress }: ScrollTrigger) => {
@@ -103,6 +104,13 @@ function mountScan(scanner: HTMLElement, reduced: MediaQueryList) {
     event.preventDefault();
     stop();
   };
+  const proximity = new IntersectionObserver(([entry]) => {
+    if (!entry.isIntersecting) return;
+    proximity.disconnect();
+    nearby = true;
+    update();
+  }, { rootMargin: '320px 0px' });
+  proximity.observe(scanner);
   reduced.addEventListener('change', update);
   canvas.addEventListener('webglcontextlost', onLost);
   canvas.addEventListener('webglcontextrestored', update);
@@ -111,6 +119,7 @@ function mountScan(scanner: HTMLElement, reduced: MediaQueryList) {
     reduced.removeEventListener('change', update);
     canvas.removeEventListener('webglcontextlost', onLost);
     canvas.removeEventListener('webglcontextrestored', update);
+    proximity.disconnect();
     stop();
   };
 }

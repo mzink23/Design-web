@@ -1,28 +1,31 @@
-import gsap from 'gsap';
-
 type Route = { path: string; key: string; push: boolean };
+const easeOut = 'cubic-bezier(.22, 1, .36, 1)';
 
 export class Router {
   private current = this.location(false);
   private pending?: Route;
-  private tween?: gsap.core.Tween;
-  private phase: 'idle' | 'cover' | 'reveal' = 'idle';
+  private motion: Animation[] = [];
+  private phase: 'idle' | 'leaving' | 'entering' = 'idle';
   private readonly positions = new Map<string, number>();
+  private readonly root = document.documentElement;
+  private readonly mobile = matchMedia('(max-width: 720px), (pointer: coarse)');
+  private readonly layers: HTMLElement[];
 
   constructor(
-    private readonly curtain: HTMLElement,
+    private readonly page: HTMLElement,
+    auxiliaryLayers: HTMLElement[],
     private readonly reduced: MediaQueryList,
+    private readonly readSurface: () => string,
     private readonly render: (path: string, y: number, focus: boolean) => void,
   ) {
+    this.layers = [page, ...auxiliaryLayers];
     history.scrollRestoration = 'manual';
     history.replaceState({ key: this.current.key }, '');
     window.addEventListener('scroll', () => this.save(), { passive: true });
-    window.addEventListener('popstate', () => this.enqueue(this.location(false)));
+    window.addEventListener('popstate', () => this.enqueue(this.location(false), true));
     document.addEventListener('click', this.onClick);
     reduced.addEventListener('change', () => {
-      if (!reduced.matches || this.phase === 'idle') return;
-      this.tween?.kill();
-      this.finish();
+      if (reduced.matches && this.phase !== 'idle') this.finish();
     });
     this.render(this.current.path, window.scrollY, false);
   }
@@ -39,39 +42,76 @@ export class Router {
     const url = new URL(anchor.href);
     if (url.origin !== location.origin) return;
     event.preventDefault();
-    this.enqueue(this.location(true, url.pathname));
+    this.enqueue(this.location(true, url.pathname), event.detail === 0);
   };
 
   private save() {
     this.positions.set(this.current.key, window.scrollY);
   }
 
-  private enqueue(route: Route) {
-    if (route.push && route.path === this.current.path && this.phase === 'idle') return;
+  private enqueue(route: Route, instant: boolean) {
+    if (route.push && route.path === this.current.path) {
+      if (this.phase !== 'leaving') return;
+      this.pending = undefined;
+      if (instant || this.reduced.matches) this.finish();
+      else this.reveal(Number(getComputedStyle(this.page).opacity));
+      return;
+    }
+
     this.save();
     this.pending = route;
-    if (this.reduced.matches) {
+    if (instant || this.reduced.matches) {
       this.finish();
       return;
     }
-    if (this.phase === 'cover') return;
-    this.tween?.kill();
-    this.phase = 'cover';
-    this.tween = gsap.to(this.curtain, {
-      yPercent: -101,
-      duration: 0.32,
-      ease: 'power3.inOut',
-      onComplete: () => {
-        this.commit();
-        this.phase = 'reveal';
-        this.tween = gsap.to(this.curtain, {
-          yPercent: -202,
-          duration: 0.42,
-          ease: 'power3.inOut',
-          onComplete: () => this.finish(),
-        });
-      },
+    if (this.phase === 'leaving') return;
+
+    const style = getComputedStyle(this.page);
+    const opacity = Number(style.opacity);
+    const position = style.transform;
+    const surface = this.phase === 'idle' ? this.readSurface() : getComputedStyle(this.root).backgroundColor;
+    this.cancelMotion();
+    this.root.style.backgroundColor = surface;
+    this.page.style.transform = position === 'none' ? '' : position;
+    this.phase = 'leaving';
+    const options = { duration: Math.max(12, 70 * opacity), easing: easeOut, fill: 'both' } as const;
+    const outgoing = this.layers.map(layer => layer.animate({ opacity: [opacity, 0] }, options));
+    this.follow(outgoing, () => this.reveal(0));
+  }
+
+  private reveal(opacity: number) {
+    let position = this.page.style.transform;
+    if (this.pending) position = this.mobile.matches ? '' : 'translateY(4px)';
+    this.cancelMotion();
+    this.page.style.removeProperty('transform');
+    this.commit();
+
+    this.phase = 'entering';
+    const options = { duration: 150, easing: easeOut, fill: 'both' } as const;
+    const incoming = this.layers.map(layer => {
+      const keyframes: PropertyIndexedKeyframes = { opacity: [opacity, 1] };
+      if (layer === this.page && position) keyframes.transform = [position, 'translateY(0)'];
+      return layer.animate(keyframes, options);
     });
+    const surface = this.root.animate(
+      { backgroundColor: [this.root.style.backgroundColor, this.readSurface()] },
+      { duration: 160, fill: 'both' },
+    );
+    this.follow([...incoming, surface], () => this.finish());
+  }
+
+  private follow(motion: Animation[], done: () => void) {
+    this.motion = motion;
+    const startTime = document.timeline.currentTime;
+    if (startTime !== null) motion.forEach(animation => { animation.startTime = startTime; });
+    void Promise.all(motion.map(animation => animation.finished)).then(() => {
+      if (this.motion === motion) done();
+    }, () => {});
+  }
+
+  private cancelMotion() {
+    this.motion.forEach(animation => animation.cancel());
+    this.motion = [];
   }
 
   private commit() {
@@ -85,8 +125,10 @@ export class Router {
   }
 
   private finish() {
+    this.cancelMotion();
     this.commit();
-    gsap.set(this.curtain, { yPercent: 0, y: '101%' });
+    this.page.style.removeProperty('transform');
+    this.root.style.removeProperty('background-color');
     this.phase = 'idle';
   }
 }

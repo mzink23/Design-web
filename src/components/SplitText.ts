@@ -1,6 +1,6 @@
 import gsap from 'gsap';
 
-export function revealText(root: HTMLElement, reduced: MediaQueryList) {
+export function revealText(root: HTMLElement, reduced: MediaQueryList, keepVisible = false) {
   if (reduced.matches) return () => {};
   const active: gsap.core.Tween[] = [];
   const observer = new IntersectionObserver((entries) => {
@@ -14,6 +14,10 @@ export function revealText(root: HTMLElement, reduced: MediaQueryList) {
   }, { threshold: 0.16 });
 
   for (const title of root.querySelectorAll<HTMLElement>('[data-split]')) {
+    if (keepVisible) {
+      const { top, bottom } = title.getBoundingClientRect();
+      if (bottom > 0 && top < innerHeight) continue;
+    }
     title.setAttribute('aria-label', title.textContent!.replace(/\s+/g, ' ').trim());
     const walker = document.createTreeWalker(title, NodeFilter.SHOW_TEXT);
     const nodes: Text[] = [];
