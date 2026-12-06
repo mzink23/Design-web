@@ -1,4 +1,4 @@
-const email = 'hello@fieldwork.example';
+export const email = 'hello@fieldwork.example';
 
 export function ContactPage() {
   return `<section class="inner-head shell"><p class="meta">Contact</p>

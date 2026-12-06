@@ -4,6 +4,7 @@ import wordmark from './home-wordmark.svg?raw';
 const brand = `<a class="home-nav-brand" href="/" data-route aria-label="Mz_Ink's Space.">${wordmark}</a>`;
 const links = [
   ['/work', '关于我', 'zh-CN'],
+  ['/sharing', '我的分享', 'zh-CN'],
   ['/about', 'Studio'],
   ['/contact', 'Contact'],
 ].map(([href, label, lang]) => `<a class="home-nav-link" href="${href}" data-route${lang ? ` lang="${lang}"` : ''}>${label}</a>`).join('');
