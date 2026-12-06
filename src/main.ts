@@ -16,10 +16,10 @@ import { homeNavMarkup, setupHomeNav } from './components/HomeNav';
 import { Preloader, preloaderMarkup } from './components/Preloader';
 import { revealText } from './components/SplitText';
 import { AboutPage } from './pages/AboutPage';
+import { AboutIndexPage } from './pages/AboutIndexPage';
 import { CaseStudyPage } from './pages/CaseStudyPage';
 import { ContactPage, mountContact } from './pages/ContactPage';
 import { HomePage } from './pages/HomePage';
-import { ProfilePage } from './pages/ProfilePage';
 import { mountWorkTrack, WorkPage } from './pages/WorkPage';
 import { projects } from './pages/projects';
 import type { Stage } from './webgl/Stage';
@@ -71,7 +71,7 @@ function readyStage() {
 
 const pages: Record<string, { title: string; template: () => string }> = {
   '/': { title: 'Digital studio', template: HomePage },
-  '/work': { title: '关于我', template: ProfilePage },
+  '/work': { title: '关于我', template: AboutIndexPage },
   '/sharing': { title: '我的分享', template: WorkPage },
   '/about': { title: 'Studio', template: AboutPage },
   '/contact': { title: 'Contact', template: ContactPage },
@@ -89,13 +89,13 @@ new Router(app.querySelector('.curtain')!, reduced, (path, y, focus) => {
   };
   cleanPage();
   const home = normalized === '/';
-  const profile = normalized === '/work';
+  const aboutIndex = normalized === '/work';
   const lightSubpage = normalized === '/sharing' || normalized === '/about' || normalized === '/contact';
   document.documentElement.toggleAttribute('data-hands-home', home);
-  document.documentElement.toggleAttribute('data-shared-nav', home || profile || lightSubpage);
+  document.documentElement.toggleAttribute('data-shared-nav', home || aboutIndex || lightSubpage);
   document.documentElement.toggleAttribute('data-light-inner', lightSubpage);
-  document.documentElement.toggleAttribute('data-profile-page', profile);
-  theme.content = profile ? '#080809' : home || lightSubpage ? '#f7f7f5' : '#101211';
+  document.documentElement.toggleAttribute('data-about-index', aboutIndex);
+  theme.content = aboutIndex ? '#080809' : home || lightSubpage ? '#f7f7f5' : '#101211';
   page.innerHTML = view.template();
   document.title = `${view.title} — FIELDWORK`;
   updateHeader(normalized);
@@ -119,21 +119,21 @@ new Router(app.querySelector('.curtain')!, reduced, (path, y, focus) => {
   const stopFlowers = flowerReading ? mountFlowerReading(flowerReading, reduced) : undefined;
   const stopReveal = revealText(page, reduced);
   const stopTrack = mountWorkTrack(page, reduced);
-  const profileRoot = page.querySelector<HTMLElement>('.profile');
-  let stopProfile = () => {};
-  if (profileRoot) {
-    void import('./components/ProfileMotion').then(({ mountProfileMotion }) => {
-      if (profileRoot.isConnected) stopProfile = mountProfileMotion(profileRoot, reduced);
-    }).catch(() => { /* The scanner has a static gradient when animation is unavailable. */ });
-  }
   mountContact(page);
+  const aboutRoot = page.querySelector<HTMLElement>('.about-index');
+  let stopAbout = () => {};
+  if (aboutRoot) {
+    void import('./components/AboutIndexEffects').then(({ mountAboutIndex }) => {
+      if (aboutRoot.isConnected) stopAbout = mountAboutIndex(aboutRoot, reduced);
+    }).catch(console.error);
+  }
   cleanPage = () => {
     handsVisibility?.disconnect();
     hands?.dispose();
     stopFlowers?.();
     stopReveal();
     stopTrack();
-    stopProfile();
+    stopAbout();
   };
 });
 

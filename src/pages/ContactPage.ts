@@ -19,9 +19,9 @@ export function mountContact(root: HTMLElement) {
   button.addEventListener('click', async () => {
     try {
       await navigator.clipboard.writeText(email);
-      status.textContent = 'Email copied.';
+      status.textContent = button.dataset.copySuccess || 'Email copied.';
     } catch {
-      status.textContent = 'Select and copy the address above.';
+      status.textContent = button.dataset.copyError || 'Select and copy the address above.';
     }
   });
 }
