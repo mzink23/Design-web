@@ -1,13 +1,14 @@
 @import url('https://fonts.googleapis.com/css2?family=Figtree:wght@600;700&display=swap');
 
+:root { --home-nav-height: 77px; }
+
 html:not([data-shared-nav]) #app > .home-nav_component,
 [data-shared-nav] #app > .site-header { display: none; }
-[data-light-inner] #main { padding-top: 77px; }
+[data-light-inner] #main { padding-top: var(--home-nav-height); }
 
 :is(.home-nav_component, .home-nav-drawer) {
   --home-nav-ink: #161616;
   --home-nav-motion: cubic-bezier(.2, .8, .2, 1);
-  --home-nav-height: 77px;
   --home-nav-left: 6.26vw;
   --home-nav-right: 5.5vw;
   color: var(--home-nav-ink);
@@ -36,6 +37,9 @@ html:not([data-shared-nav]) #app > .home-nav_component,
   backdrop-filter: blur(14px);
   box-shadow: 0 1px 0 rgba(0, 0, 0, .06);
 }
+
+[data-about-index] :is(.home-nav_component, .home-nav-drawer) { color-scheme: light; }
+[data-about-index] .home-nav_component:not([data-scrolled]) { background-color: var(--light-paper); }
 
 #app:has(> .skip:focus) .home-nav_component { z-index: 59; }
 

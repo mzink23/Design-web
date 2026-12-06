@@ -9,14 +9,12 @@
 }
 
 [data-about-index] #app > :is(.site-footer, .cursor, .loader) { display: none; }
-[data-about-index][data-shared-nav] #app > .home-nav_component { display: none; }
 [data-about-index] #app > .skip { z-index: 901; background: var(--index-paper); color: var(--index-dark); }
 
 .about-index {
   --grid-gap: 20px;
   --index-rule: rgb(232 232 242 / .21);
-  --index-nav-height: 62px;
-  padding-top: var(--index-nav-height);
+  padding-top: var(--home-nav-height);
   background: var(--index-dark);
   color: var(--index-paper);
   font-family: "Helvetica Neue", Inter, "Noto Sans SC", "Microsoft YaHei", Arial, sans-serif;
@@ -24,28 +22,10 @@
 .about-index :is(h1, h2) { margin: 0; font-weight: 400; line-height: 1.05; letter-spacing: -.045em; }
 .about-index h2 { font-size: clamp(30px, 4.2vw, 76px); }
 .about-index :is(a, button):focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
-.about-index [id] { scroll-margin-top: calc(var(--index-nav-height) + 18px); }
+.about-index [id] { scroll-margin-top: calc(var(--home-nav-height) + 18px); }
 .about-shell { padding-inline: var(--index-inset); }
 .about-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--grid-gap); }
 
-.about-nav {
-  position: fixed;
-  inset: 0 0 auto;
-  z-index: 900;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 14px;
-  min-height: var(--index-nav-height);
-  padding-inline: var(--index-inset);
-  border-bottom: 1px solid var(--index-rule);
-  background: rgb(8 8 9 / .95);
-  backdrop-filter: blur(8px);
-  font: 400 12px/1.35 var(--index-mono);
-}
-.about-nav-mark { font-size: 16px; white-space: pre; }
-.about-nav-links { display: flex; align-items: stretch; gap: clamp(14px, 2.9vw, 54px); }
-.about-nav-links a { display: grid; align-items: center; min-height: 44px; white-space: nowrap; }
 .about-index a:hover { text-decoration: underline; text-underline-offset: .35em; }
 
 .about-hero { position: relative; }
@@ -166,10 +146,7 @@
 .about-console-symbols { grid-area: 3 / 2 / 3 / 4; justify-self: end; align-self: end; white-space: nowrap; font-size: clamp(11px, 1.4vw, 20px); }
 
 @media (max-width: 720px) {
-  .about-index { --grid-gap: 12px; --index-nav-height: 54px; }
-  .about-nav { gap: 9px; font-size: clamp(9px, 2.65vw, 12px); }
-  .about-nav-mark { font-size: clamp(12px, 3.4vw, 15px); }
-  .about-nav-links { gap: clamp(7px, 2.1vw, 15px); }
+  .about-index { --grid-gap: 12px; }
   .about-hero-grid { min-height: clamp(232px, 55vw, 330px); }
   .about-projects > .about-heading { grid-column: 1 / -1; }
   .about-study-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }

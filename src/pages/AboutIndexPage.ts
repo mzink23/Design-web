@@ -33,16 +33,6 @@ function workSlots() {
 
 export function AboutIndexPage() {
   return `<article class="about-index" lang="zh-CN">
-    <nav class="about-nav" aria-label="页面导航" lang="en">
-      <a class="about-nav-mark" href="/" data-route aria-label="Home">${mark}</a>
-      <div class="about-nav-links">
-        <a href="#about-start">INDEX</a>
-        <a href="#about-method">STUDIO</a>
-        <a href="#about-feed">VISUAL FEED</a>
-        <a href="#about-contact">CONTACT</a>
-      </div>
-    </nav>
-
     <section class="about-hero about-shell" id="about-start" aria-labelledby="about-title">
       <div class="about-hero-grid about-grid">
         <h1 id="about-title" lang="en">INDEX</h1>
