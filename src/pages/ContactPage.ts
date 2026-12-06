@@ -1,4 +1,4 @@
-export const email = 'hello@fieldwork.example';
+const email = 'hello@fieldwork.example';
 
 export function ContactPage() {
   return `<section class="inner-head shell"><p class="meta">Contact</p>
@@ -19,9 +19,9 @@ export function mountContact(root: HTMLElement) {
   button.addEventListener('click', async () => {
     try {
       await navigator.clipboard.writeText(email);
-      status.textContent = button.dataset.copySuccess || 'Email copied.';
+      status.textContent = 'Email copied.';
     } catch {
-      status.textContent = button.dataset.copyError || 'Select and copy the address above.';
+      status.textContent = 'Select and copy the address above.';
     }
   });
 }

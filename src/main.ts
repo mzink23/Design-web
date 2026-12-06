@@ -71,7 +71,7 @@ function readyStage() {
 
 const pages: Record<string, { title: string; template: () => string }> = {
   '/': { title: 'Digital studio', template: HomePage },
-  '/work': { title: '关于我', template: AboutIndexPage },
+  '/work': { title: 'INDEX', template: AboutIndexPage },
   '/sharing': { title: '我的分享', template: WorkPage },
   '/about': { title: 'Studio', template: AboutPage },
   '/contact': { title: 'Contact', template: ContactPage },
@@ -97,7 +97,7 @@ new Router(app.querySelector('.curtain')!, reduced, (path, y, focus) => {
   document.documentElement.toggleAttribute('data-about-index', aboutIndex);
   theme.content = aboutIndex ? '#080809' : home || lightSubpage ? '#f7f7f5' : '#101211';
   page.innerHTML = view.template();
-  document.title = `${view.title} — FIELDWORK`;
+  document.title = aboutIndex ? view.title : `${view.title} — FIELDWORK`;
   updateHeader(normalized);
   window.scrollTo(0, y);
   scroll.reset();
