@@ -8,11 +8,33 @@ html:not([data-shared-nav]) #app > .home-nav_component,
 
 :is(.home-nav_component, .home-nav-drawer) {
   --home-nav-ink: #161616;
+  --home-nav-paper: var(--light-paper);
   --home-nav-motion: cubic-bezier(.2, .8, .2, 1);
+  --home-nav-tone-duration: .22s;
   --home-nav-left: 6.26vw;
   --home-nav-right: 5.5vw;
+  color-scheme: light;
   color: var(--home-nav-ink);
+  background-color: var(--home-nav-paper);
   font-family: Figtree, Arial, sans-serif;
+  transition: background-color var(--home-nav-tone-duration) linear,
+    color var(--home-nav-tone-duration) steps(2, jump-none), box-shadow .22s;
+}
+
+[data-about-index] :is(.home-nav_component, .home-nav-drawer) {
+  --home-nav-ink: var(--index-paper);
+  --home-nav-paper: var(--index-dark);
+  color-scheme: dark;
+}
+
+[data-about-index] #app[data-nav-paper] :is(.home-nav_component, .home-nav-drawer) {
+  --home-nav-ink: var(--index-dark);
+  --home-nav-paper: var(--index-paper);
+  color-scheme: light;
+}
+
+[data-hands-home] #app[data-nav-paper] :is(.home-nav_component, .home-nav-drawer) {
+  --home-nav-paper: var(--flower-reading-paper);
 }
 
 .home-nav_component {
@@ -24,22 +46,11 @@ html:not([data-shared-nav]) #app > .home-nav_component,
   align-items: center;
   height: var(--home-nav-height);
   padding: 0 var(--home-nav-right) 0 var(--home-nav-left);
-  background-color: transparent;
-  -webkit-backdrop-filter: blur(0);
-  backdrop-filter: blur(0);
-  box-shadow: none;
-  transition: background-color .45s, box-shadow .45s, -webkit-backdrop-filter .45s, backdrop-filter .45s;
 }
 
 .home-nav_component[data-scrolled] {
-  background-color: rgba(244, 244, 242, .78);
-  -webkit-backdrop-filter: blur(14px);
-  backdrop-filter: blur(14px);
-  box-shadow: 0 1px 0 rgba(0, 0, 0, .06);
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--home-nav-ink) 8%, transparent);
 }
-
-[data-about-index] :is(.home-nav_component, .home-nav-drawer) { color-scheme: light; }
-[data-about-index] .home-nav_component:not([data-scrolled]) { background-color: var(--light-paper); }
 
 #app:has(> .skip:focus) .home-nav_component { z-index: 59; }
 
@@ -68,7 +79,6 @@ html:not([data-shared-nav]) #app > .home-nav_component,
 .home-nav_component > .home-nav-cta { justify-self: end; }
 
 .home-nav-link {
-  color: var(--home-nav-ink);
   font-size: 18px;
   font-weight: 600;
   line-height: 22px;
@@ -122,7 +132,6 @@ html:not([data-shared-nav]) #app > .home-nav_component,
   overflow-y: auto;
   overscroll-behavior-y: contain;
   border: 0;
-  background: var(--light-paper);
 }
 
 .home-nav-drawer::backdrop { background: transparent; }
@@ -180,7 +189,7 @@ html:not([data-shared-nav]) #app > .home-nav_component,
   }
   .home-nav-drawer-links .home-nav-link {
     padding-block: .42em;
-    border-bottom: 1px solid rgba(22, 22, 22, .16);
+    border-bottom: 1px solid color-mix(in srgb, var(--home-nav-ink) 16%, transparent);
     line-height: 1.12;
     font-size: clamp(30px, 8vw, 70px);
     letter-spacing: -.035em;
@@ -200,6 +209,7 @@ html:not([data-shared-nav]) #app > .home-nav_component,
 }
 
 @media (prefers-reduced-motion: reduce) {
+  :is(.home-nav_component, .home-nav-drawer) { transition: none; }
   :is(.home-nav_component, .home-nav-drawer) :is(.home-nav-cta, .home-nav-cta svg, .home-nav-toggle span, .home-nav-drawer-links) {
     transition: none;
   }

@@ -1,6 +1,8 @@
+:root { --flower-reading-paper: #f8f8f6; }
+
 .flower-reading {
   color-scheme: light;
-  --paper: #f8f8f6;
+  --paper: var(--flower-reading-paper);
   --leaf-ink: #526543;
   --strong: #111;
   --soft: #9ca3af;

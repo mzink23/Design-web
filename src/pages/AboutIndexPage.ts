@@ -60,7 +60,7 @@ export function AboutIndexPage() {
       </div>
     </section>
 
-    <div class="about-scan" aria-hidden="true"><canvas></canvas></div>
+    <div class="about-scan" data-nav-paper-start data-nav-transition aria-hidden="true"><canvas></canvas></div>
 
     <footer class="about-contact about-grid about-shell" id="about-contact" aria-labelledby="about-contact-title">
       <aside class="about-contact-index">

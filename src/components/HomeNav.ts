@@ -44,13 +44,28 @@ export function setupHomeNav(root: HTMLElement) {
   const toggle = header.querySelector<HTMLButtonElement>('.home-nav-toggle')!;
   const links = root.querySelectorAll<HTMLAnchorElement>('.home-nav-brand, .home-nav-link');
   const mobile = matchMedia('(max-width: 991px)');
-  const updateScroll = () => header.toggleAttribute('data-scrolled', window.scrollY > 32);
+  let paperStart: HTMLElement | null = null;
+  const updateScroll = () => {
+    header.toggleAttribute('data-scrolled', window.scrollY > 32);
+    if (!paperStart) return;
+
+    const { top, bottom } = paperStart.getBoundingClientRect();
+    let boundary = top;
+    if (paperStart.hasAttribute('data-nav-transition')) {
+      // Match the whole bar to one surface while the scan lines are interleaved.
+      if (!paperStart.hasAttribute('data-webgl')) boundary = (top + bottom) / 2;
+      else if (!paperStart.hasAttribute('data-nav-revealed')) boundary = bottom;
+    }
+    root.toggleAttribute('data-nav-paper', header.offsetHeight / 2 >= boundary);
+  };
+  const observeScan = new MutationObserver(updateScroll);
   const close = () => {
     drawer.close();
     toggle.setAttribute('aria-expanded', 'false');
   };
 
   window.addEventListener('scroll', updateScroll, { passive: true });
+  window.addEventListener('resize', updateScroll);
   toggle.addEventListener('click', () => {
     drawer.showModal();
     toggle.setAttribute('aria-expanded', 'true');
@@ -68,6 +83,12 @@ export function setupHomeNav(root: HTMLElement) {
 
   return (path: string) => {
     if (drawer.open) close();
+    observeScan.disconnect();
+    paperStart = root.querySelector('[data-nav-paper-start]');
+    if (paperStart?.hasAttribute('data-nav-transition')) {
+      observeScan.observe(paperStart, { attributeFilter: ['data-webgl', 'data-nav-revealed'] });
+    }
+    if (!paperStart) root.removeAttribute('data-nav-paper');
     updateScroll();
     for (const link of links) {
       if (link.pathname === path) link.setAttribute('aria-current', 'page');

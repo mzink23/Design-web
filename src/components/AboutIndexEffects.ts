@@ -73,6 +73,7 @@ function mountScan(scanner: HTMLElement, reduced: MediaQueryList) {
     surface?.dispose();
     surface = undefined;
     scanner.removeAttribute('data-webgl');
+    scanner.removeAttribute('data-nav-revealed');
     canvas.hidden = true;
   };
   const update = () => {
@@ -80,7 +81,11 @@ function mountScan(scanner: HTMLElement, reduced: MediaQueryList) {
     if (reduced.matches) return;
     surface = setupScan(canvas);
     if (!surface) return;
-    const paint = ({ progress }: ScrollTrigger) => surface?.draw(progress);
+    const paint = ({ progress }: ScrollTrigger) => {
+      surface?.draw(progress);
+      // At 0.85 the shader has cleared even the last dark band.
+      scanner.toggleAttribute('data-nav-revealed', progress >= 0.85);
+    };
     canvas.hidden = false;
     scanner.setAttribute('data-webgl', '');
     surface.resize();
@@ -91,7 +96,7 @@ function mountScan(scanner: HTMLElement, reduced: MediaQueryList) {
       onUpdate: paint,
       onRefresh: paint,
     });
-    surface.draw(trigger.progress);
+    paint(trigger);
     resize.observe(scanner);
   };
   const onLost = (event: Event) => {
