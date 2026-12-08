@@ -129,6 +129,22 @@
   });
 
   document.addEventListener('DOMContentLoaded', () => {
+    const root = document.documentElement;
+    const leftLabel = root.dataset.preloaderLeftLabel;
+    if (leftLabel && root.hasAttribute('data-preload')) {
+      // The engine inserts this label once the preloader's disc scene is ready.
+      const translateLabel = () => {
+        const label = document.querySelector('[data-preloader] .preloader__side--left .preloader__side-inner');
+        if (label) {
+          label.textContent = leftLabel;
+          label.lang = 'zh-CN';
+        }
+        if (label || !root.hasAttribute('data-preload')) observer.disconnect();
+      };
+      const observer = new MutationObserver(translateLabel);
+      observer.observe(root, { childList: true, subtree: true, attributeFilter: ['data-preload'] });
+      translateLabel();
+    }
     // The module may already have mounted; the inline body callback handles its first render.
     if (embeddedFrom) document.querySelectorAll('a[href^="./"]').forEach(anchor => preserveContext(anchor, anchor.getAttribute('href')));
     if (config.backToSiteUrl && (config.backWhen === 'always' || config.backWhen && embeddedFrom === config.backWhen)) {
