@@ -3,7 +3,7 @@ import type { StudioAudio } from '../core/Audio';
 export const headerMarkup = `<header class="site-header shell">
   <a class="wordmark" href="/" data-route aria-label="Fieldwork home"><span class="mark" aria-hidden="true">✳</span> FIELDWORK</a>
   <nav class="site-nav" id="site-nav" aria-label="Main navigation">
-    <a href="/work" data-route lang="zh-CN">关于我</a><a href="/sharing" data-route lang="zh-CN">我的分享</a><a href="/about" data-route>Studio</a><a href="/contact" data-route>Contact</a>
+    <a href="/work" data-route lang="zh-CN">关于我</a><a href="/sharing" data-route lang="zh-CN">我的分享</a><a href="/expectations" data-route lang="zh-CN">期望</a><a href="/about" data-route>Studio</a><a href="/contact" data-route>Contact</a>
   </nav>
   <button class="sound meta" type="button" aria-pressed="false" aria-label="Interface sound" data-sound>
     <span class="sound-wave" aria-hidden="true"><i></i><i></i><i></i></span><span data-sound-label>Sound off</span>
@@ -37,7 +37,7 @@ export function setupHeader(root: HTMLElement, audio: StudioAudio) {
   return (path: string) => {
     setMenu(false);
     for (const link of nav.querySelectorAll<HTMLAnchorElement>('a')) {
-      const active = path === link.pathname || (link.pathname === '/sharing' && path.startsWith('/work/'));
+      const active = path === link.pathname || (link.pathname === '/expectations' && path.startsWith('/work/'));
       if (active) link.setAttribute('aria-current', path === link.pathname ? 'page' : 'true');
       else link.removeAttribute('aria-current');
     }

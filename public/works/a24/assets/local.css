@@ -1,0 +1,18 @@
+.a24-back-link {
+  position: fixed;
+  right: max(.625rem, env(safe-area-inset-right));
+  bottom: max(.625rem, env(safe-area-inset-bottom));
+  z-index: 98;
+  padding: .45rem .6rem;
+  color: #111;
+  background: #f3f2ee;
+  font: 12px/1.2 Neue Montreal, Arial, sans-serif;
+  text-decoration: none;
+  border: 1px solid #1113;
+}
+.a24-back-link:focus-visible { outline: 2px solid currentColor; }
+html[data-a24-placeholder] [data-trailer-unmute],
+html[data-a24-placeholder] [data-trailer-meta],
+html[data-a24-placeholder] [data-trailer-control="playpause"],
+html[data-a24-placeholder] [data-trailer-control="mute"],
+html[data-a24-placeholder] [data-trailer-time] { display: none; }

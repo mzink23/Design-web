@@ -11,4 +11,6 @@ pnpm dev
 
 `pnpm build` 执行类型检查并生成 `dist/`。使用 `pnpm preview` 查看生产构建。部署到静态主机时，应把应用路由回退到 `index.html`，以便直接访问案例或刷新子页面。
 
+「我的分享」 (`/sharing`) 在统一导航下嵌入 `public/works/a24/` 的静态展厅，「期望」 (`/expectations`) 保留原作品列表。部署时应优先提供 `/works/a24/` 下的文件，再回退到主站的 SPA 入口。
+
 公开参考记录和原型实现参数见 [技术白皮书](./TECHNICAL-WHITEPAPER.md)。

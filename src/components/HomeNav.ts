@@ -5,6 +5,7 @@ const brand = `<a class="home-nav-brand" href="/" data-route aria-label="Mz_Ink'
 const links = [
   ['/work', '关于我', 'zh-CN'],
   ['/sharing', '我的分享', 'zh-CN'],
+  ['/expectations', '期望', 'zh-CN'],
   ['/about', 'Studio'],
   ['/contact', 'Contact'],
 ].map(([href, label, lang]) => `<a class="home-nav-link" href="${href}" data-route${lang ? ` lang="${lang}"` : ''}>${label}</a>`).join('');
@@ -45,8 +46,10 @@ export function setupHomeNav(root: HTMLElement) {
   const links = root.querySelectorAll<HTMLAnchorElement>('.home-nav-brand, .home-nav-link');
   const mobile = matchMedia('(max-width: 991px)');
   let paperStart: HTMLElement | null = null;
+  let showcaseScrollY: number | undefined;
+  let showcaseListeners: AbortController | undefined;
   const updateScroll = () => {
-    header.toggleAttribute('data-scrolled', window.scrollY > 32);
+    header.toggleAttribute('data-scrolled', (showcaseScrollY ?? window.scrollY) > 32);
     if (!paperStart) return;
 
     const { top, bottom } = paperStart.getBoundingClientRect();
@@ -84,6 +87,22 @@ export function setupHomeNav(root: HTMLElement) {
   return (path: string) => {
     if (drawer.open) close();
     observeScan.disconnect();
+    showcaseListeners?.abort();
+    showcaseScrollY = undefined;
+    const showcase = root.querySelector<HTMLIFrameElement>('.a24-showcase-frame');
+    if (showcase) {
+      showcaseListeners = new AbortController();
+      const { signal } = showcaseListeners;
+      showcase.addEventListener('load', () => {
+        const document = showcase.contentDocument;
+        const updateShowcaseScroll = () => {
+          showcaseScrollY = document?.scrollingElement?.scrollTop;
+          updateScroll();
+        };
+        document?.addEventListener('scroll', updateShowcaseScroll, { passive: true, signal });
+        updateShowcaseScroll();
+      }, { signal });
+    }
     paperStart = root.querySelector('[data-nav-paper-start]');
     if (paperStart?.hasAttribute('data-nav-transition')) {
       observeScan.observe(paperStart, { attributeFilter: ['data-webgl', 'data-nav-revealed'] });

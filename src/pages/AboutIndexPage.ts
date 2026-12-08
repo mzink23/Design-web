@@ -56,7 +56,7 @@ export function AboutIndexPage() {
         <h2 id="about-method-title">理念</h2>
         <p class="about-method-symbols">${ruleIcon}<span aria-hidden="true">+</span><span aria-hidden="true">□</span><span>日常/精密/玩乐。</span></p>
         <p class="about-statement">真正有效的设计和让人感觉鲜活的设计是有区别的。当系统中的每个元素都恰好位于它应在于的位置时，结果不仅是功能正常的。这激发了信心。这是一个信号，表明无论这个品牌打造什么，都是带着目的去打造的。这就是我们设计的目的。</p>
-        <a class="about-action" href="/sharing" data-route>探索我们的方法 [+]</a>
+        <a class="about-action" href="/expectations" data-route>探索我们的方法 [+]</a>
       </div>
     </section>
 

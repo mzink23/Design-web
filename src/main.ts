@@ -15,6 +15,7 @@ import { headerMarkup, setupHeader } from './components/Header';
 import { homeNavMarkup, setupHomeNav } from './components/HomeNav';
 import { Preloader, preloaderMarkup } from './components/Preloader';
 import { revealText } from './components/SplitText';
+import { A24ShowcasePage } from './pages/A24ShowcasePage';
 import { AboutPage } from './pages/AboutPage';
 import { AboutIndexPage } from './pages/AboutIndexPage';
 import { CaseStudyPage } from './pages/CaseStudyPage';
@@ -73,7 +74,8 @@ function readyStage() {
 const pages: Record<string, { title: string; template: () => string }> = {
   '/': { title: 'Digital studio', template: HomePage },
   '/work': { title: 'INDEX', template: AboutIndexPage },
-  '/sharing': { title: '我的分享', template: WorkPage },
+  '/sharing': { title: '我的分享', template: A24ShowcasePage },
+  '/expectations': { title: '期望', template: WorkPage },
   '/about': { title: 'Studio', template: AboutPage },
   '/contact': { title: 'Contact', template: ContactPage },
 };
@@ -93,16 +95,18 @@ new Router(page, [canvasRoot, footer], reduced, readPageSurface, (path, y, focus
   const view = Object.hasOwn(pages, normalized) ? pages[normalized] : {
     title: 'Page unavailable',
     template: () => `<section class="inner-head shell"><h1 class="inner-title">Page unavailable.</h1>
-      <p class="lead"><a class="text-link" data-route href="/sharing">Browse the work ↗</a></p></section>`,
+      <p class="lead"><a class="text-link" data-route href="/expectations">Browse the work ↗</a></p></section>`,
   };
   cleanPage();
   const home = normalized === '/';
   const aboutIndex = normalized === '/work';
-  const lightSubpage = normalized === '/sharing' || normalized === '/about' || normalized === '/contact';
+  const showcase = normalized === '/sharing';
+  const lightSubpage = showcase || normalized === '/expectations' || normalized === '/about' || normalized === '/contact';
   document.documentElement.toggleAttribute('data-hands-home', home);
   document.documentElement.toggleAttribute('data-shared-nav', home || aboutIndex || lightSubpage);
   document.documentElement.toggleAttribute('data-light-inner', lightSubpage);
   document.documentElement.toggleAttribute('data-about-index', aboutIndex);
+  document.documentElement.toggleAttribute('data-a24-showcase', showcase);
   theme.content = aboutIndex ? '#080809' : home || lightSubpage ? '#f7f7f5' : '#101211';
   page.innerHTML = view.template();
   document.title = aboutIndex ? view.title : `${view.title} — FIELDWORK`;

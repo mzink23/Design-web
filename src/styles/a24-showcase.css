@@ -1,0 +1,10 @@
+[data-a24-showcase] #app > :is(.site-footer, .cursor) { display: none; }
+
+.a24-showcase-frame {
+  display: block;
+  width: 100%;
+  height: calc(100vh - var(--home-nav-height));
+  height: calc(100dvh - var(--home-nav-height));
+  border: 0;
+  background: var(--light-paper);
+}

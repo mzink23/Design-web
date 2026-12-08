@@ -95,7 +95,7 @@ html:not([data-shared-nav]) #app > .home-nav_component,
   display: flex;
   align-items: center;
   height: 22px;
-  gap: clamp(48px, 5.73vw, 110px);
+  gap: clamp(24px, calc(8vw - 48px), 88px);
 }
 
 .home-nav_component > .home-nav-cta { justify-self: end; }
@@ -104,6 +104,7 @@ html:not([data-shared-nav]) #app > .home-nav_component,
   font-size: 18px;
   font-weight: 600;
   line-height: 22px;
+  white-space: nowrap;
   transition: opacity .3s;
 }
 
