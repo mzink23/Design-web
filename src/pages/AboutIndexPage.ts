@@ -31,36 +31,36 @@ function workSlots() {
   }).join('');
 }
 
-export function AboutIndexPage() {
-  return `<article class="about-index" lang="zh-CN">
+export function AboutIndexSection() {
+  return `<article class="about-index" data-nav-dark-start lang="zh-CN" aria-labelledby="about-title">
     <section class="about-hero about-shell" id="about-start" aria-labelledby="about-title">
       <div class="about-hero-grid about-grid">
-        <h1 id="about-title" lang="en">INDEX</h1>
+        <h2 id="about-title" lang="en">INDEX</h2>
         <div class="about-hero-rule" aria-hidden="true"></div>
       </div>
       <div class="about-datum" aria-hidden="true"><span>+</span><span>+</span><span>+</span></div>
     </section>
 
     <section class="about-projects about-grid about-shell" id="about-studies" aria-labelledby="about-studies-title">
-      <div class="about-heading"><h2 id="about-studies-title">选择著作</h2>${ticks}</div>
+      <div class="about-heading"><h3 id="about-studies-title">选择著作</h3>${ticks}</div>
       <div class="about-study-grid about-grid">${workSlots()}</div>
     </section>
 
     <section class="about-visuals about-grid about-shell" id="about-feed" aria-labelledby="about-feed-title">
-      <div class="about-heading"><h2 id="about-feed-title">视觉饲料</h2>${ticks}</div>
+      <div class="about-heading"><h3 id="about-feed-title">视觉饲料</h3>${ticks}</div>
       ${mediaSlot('visual-feed-01', '[ VISUAL FEED SLOT — 3D / IMAGE ]')}
     </section>
 
     <section class="about-method about-grid about-shell" id="about-method" aria-labelledby="about-method-title">
       <div class="about-method-copy">
-        <h2 id="about-method-title">理念</h2>
+        <h3 id="about-method-title">理念</h3>
         <p class="about-method-symbols">${ruleIcon}<span aria-hidden="true">+</span><span aria-hidden="true">□</span><span>日常/精密/玩乐。</span></p>
         <p class="about-statement">真正有效的设计和让人感觉鲜活的设计是有区别的。当系统中的每个元素都恰好位于它应在于的位置时，结果不仅是功能正常的。这激发了信心。这是一个信号，表明无论这个品牌打造什么，都是带着目的去打造的。这就是我们设计的目的。</p>
         <a class="about-action" href="/expectations" data-route>探索我们的方法 [+]</a>
       </div>
     </section>
 
-    <div class="about-scan" data-nav-paper-start data-nav-transition aria-hidden="true"><canvas></canvas></div>
+    <div class="about-scan" data-nav-paper-start aria-hidden="true"><canvas></canvas></div>
 
     <footer class="about-contact about-grid about-shell" id="about-contact" aria-labelledby="about-contact-title">
       <aside class="about-contact-index">
@@ -82,7 +82,7 @@ export function AboutIndexPage() {
         </div>
       </aside>
       <div class="about-contact-main">
-        <h2 id="about-contact-title">接触;</h2>
+        <h3 id="about-contact-title">接触;</h3>
         <button class="about-email" type="button" data-index-email="${email}" aria-label="复制邮箱 ${email}" lang="en">${email}</button>
         <span class="about-copy-status" role="status"></span>
         <div class="about-contact-icons" aria-hidden="true">${ruleIcon}<span>⊞</span><span>↗</span></div>

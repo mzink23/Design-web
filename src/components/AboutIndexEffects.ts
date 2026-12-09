@@ -159,7 +159,7 @@ export function mountAboutIndex(root: HTMLElement, reduced: MediaQueryList) {
     const target = link && document.getElementById(link.hash.slice(1));
     if (!link || !target || !root.contains(target)) return;
     event.preventDefault();
-    const heading = target.querySelector<HTMLElement>('h1, h2');
+    const heading = target.querySelector<HTMLElement>('h2, h3');
     heading?.setAttribute('tabindex', '-1');
     heading?.focus({ preventScroll: true });
     target.scrollIntoView({ block: 'start' });

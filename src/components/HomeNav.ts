@@ -4,6 +4,7 @@ import wordmark from './home-wordmark.svg?raw';
 const brand = `<a class="home-nav-brand" href="/" data-route aria-label="Mz_Ink's Space.">${wordmark}</a>`;
 const links = [
   ['/work', '关于我', 'zh-CN'],
+  ['/stories', '一些故事', 'zh-CN'],
   ['/sharing', '我的分享', 'zh-CN'],
   ['/expectations', '期望', 'zh-CN'],
   ['/about', 'Studio'],
@@ -45,21 +46,26 @@ export function setupHomeNav(root: HTMLElement) {
   const toggle = header.querySelector<HTMLButtonElement>('.home-nav-toggle')!;
   const links = root.querySelectorAll<HTMLAnchorElement>('.home-nav-brand, .home-nav-link');
   const mobile = matchMedia('(max-width: 991px)');
+  let darkStart: HTMLElement | null = null;
   let paperStart: HTMLElement | null = null;
   let showcaseScrollY: number | undefined;
   let showcaseListeners: AbortController | undefined;
   const updateScroll = () => {
     header.toggleAttribute('data-scrolled', (showcaseScrollY ?? window.scrollY) > 32);
-    if (!paperStart) return;
-
-    const { top, bottom } = paperStart.getBoundingClientRect();
-    let boundary = top;
-    if (paperStart.hasAttribute('data-nav-transition')) {
-      // Match the whole bar to one surface while the scan lines are interleaved.
-      if (!paperStart.hasAttribute('data-webgl')) boundary = (top + bottom) / 2;
-      else if (!paperStart.hasAttribute('data-nav-revealed')) boundary = bottom;
+    const middle = header.offsetHeight / 2;
+    if (!darkStart || darkStart.getBoundingClientRect().top > middle) {
+      root.removeAttribute('data-nav-surface');
+      return;
     }
-    root.toggleAttribute('data-nav-paper', header.offsetHeight / 2 >= boundary);
+
+    let boundary = Infinity;
+    if (paperStart) {
+      const { top, bottom } = paperStart.getBoundingClientRect();
+      // Match the whole bar to one surface while the scan lines are interleaved.
+      boundary = !paperStart.hasAttribute('data-webgl') ? (top + bottom) / 2
+        : paperStart.hasAttribute('data-nav-revealed') ? top : bottom;
+    }
+    root.dataset.navSurface = middle >= boundary ? 'index-paper' : 'index-dark';
   };
   const observeScan = new MutationObserver(updateScroll);
   const close = () => {
@@ -103,11 +109,11 @@ export function setupHomeNav(root: HTMLElement) {
         updateShowcaseScroll();
       }, { signal });
     }
+    darkStart = root.querySelector('[data-nav-dark-start]');
     paperStart = root.querySelector('[data-nav-paper-start]');
-    if (paperStart?.hasAttribute('data-nav-transition')) {
+    if (paperStart) {
       observeScan.observe(paperStart, { attributeFilter: ['data-webgl', 'data-nav-revealed'] });
     }
-    if (!paperStart) root.removeAttribute('data-nav-paper');
     updateScroll();
     for (const link of links) {
       if (link.pathname === path) link.setAttribute('aria-current', 'page');

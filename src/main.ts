@@ -2,7 +2,6 @@ import './styles/tokens.css';
 import './styles/reset.css';
 import './styles/layout.css';
 import './styles/hands-home.css';
-import './styles/flower-reading.css';
 import { preload } from './core/AssetLoader';
 import { StudioAudio } from './core/Audio';
 import { Router } from './core/Router';
@@ -17,10 +16,10 @@ import { Preloader, preloaderMarkup } from './components/Preloader';
 import { revealText } from './components/SplitText';
 import { A24ShowcasePage } from './pages/A24ShowcasePage';
 import { AboutPage } from './pages/AboutPage';
-import { AboutIndexPage } from './pages/AboutIndexPage';
 import { CaseStudyPage } from './pages/CaseStudyPage';
 import { ContactPage, mountContact } from './pages/ContactPage';
 import { HomePage } from './pages/HomePage';
+import { StoriesPage } from './pages/StoriesPage';
 import { mountWorkTrack, WorkPage } from './pages/WorkPage';
 import { projects } from './pages/projects';
 import type { Stage } from './webgl/Stage';
@@ -73,7 +72,8 @@ function readyStage() {
 
 const pages: Record<string, { title: string; template: () => string }> = {
   '/': { title: 'Digital studio', template: HomePage },
-  '/work': { title: 'INDEX', template: AboutIndexPage },
+  '/work': { title: '关于我', template: () => '' },
+  '/stories': { title: '一些故事', template: StoriesPage },
   '/sharing': { title: '我的分享', template: A24ShowcasePage },
   '/expectations': { title: '期望', template: WorkPage },
   '/about': { title: 'Studio', template: AboutPage },
@@ -99,17 +99,19 @@ new Router(page, [canvasRoot, footer], reduced, readPageSurface, (path, y, focus
   };
   cleanPage();
   const home = normalized === '/';
-  const aboutIndex = normalized === '/work';
+  const emptyAbout = normalized === '/work';
+  const stories = normalized === '/stories';
   const showcase = normalized === '/sharing';
-  const lightSubpage = showcase || normalized === '/expectations' || normalized === '/about' || normalized === '/contact';
+  const lightSubpage = emptyAbout || stories || showcase || normalized === '/expectations' || normalized === '/about' || normalized === '/contact';
   document.documentElement.toggleAttribute('data-hands-home', home);
-  document.documentElement.toggleAttribute('data-shared-nav', home || aboutIndex || lightSubpage);
+  document.documentElement.toggleAttribute('data-shared-nav', home || lightSubpage);
   document.documentElement.toggleAttribute('data-light-inner', lightSubpage);
-  document.documentElement.toggleAttribute('data-about-index', aboutIndex);
+  document.documentElement.toggleAttribute('data-blank-about', emptyAbout);
+  document.documentElement.toggleAttribute('data-stories', stories);
   document.documentElement.toggleAttribute('data-a24-showcase', showcase);
-  theme.content = aboutIndex ? '#080809' : home || lightSubpage ? '#f7f7f5' : '#101211';
+  theme.content = stories ? '#f8f8f6' : home || lightSubpage ? '#f7f7f5' : '#101211';
   page.innerHTML = view.template();
-  document.title = aboutIndex ? view.title : `${view.title} — FIELDWORK`;
+  document.title = `${view.title} — FIELDWORK`;
   updateHeader(normalized);
   window.scrollTo(0, y);
   scroll.reset();

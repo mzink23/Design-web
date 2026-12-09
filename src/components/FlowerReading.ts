@@ -30,8 +30,6 @@ export function mountFlowerReading(root: HTMLElement, reduced: MediaQueryList) {
   const canvas = root.querySelector<HTMLCanvasElement>('.flower-reading__canvas')!;
   const ctx = canvas.getContext('2d')!;
   const lines = [...root.querySelectorAll<HTMLElement>('.line-item')];
-  const label = root.querySelector<HTMLElement>('#progress-label')!;
-  const fill = root.querySelector<HTMLElement>('#progress-fill')!;
   const knight = root.querySelector<HTMLElement>('[data-knight-print]');
   const stopKnight = knight ? mountKnightPrint(knight, reduced) : undefined;
   const life = new AbortController();
@@ -39,7 +37,6 @@ export function mountFlowerReading(root: HTMLElement, reduced: MediaQueryList) {
   let activeLine: HTMLElement | undefined;
   let frame = 0;
   let visible = false;
-  let displayedPercent = -1;
 
   function requestFrame() {
     if (!frame) frame = requestAnimationFrame(render);
@@ -59,7 +56,7 @@ export function mountFlowerReading(root: HTMLElement, reduced: MediaQueryList) {
     const ratio = Math.min(2, window.devicePixelRatio || 1);
     const mobile = width <= 700;
     const scale = mobile ? clamp(width / 525, .5, .82) : 1;
-    const head = height * .58;
+    const head = Math.min(height * .58, firstY);
     const growthSpan = clamp(height * .19, 94, 174);
     const track = Math.max(0, lastY - firstY);
     const intervals = Math.max(1, Math.ceil(track / (30 * scale)));
@@ -93,14 +90,7 @@ export function mountFlowerReading(root: HTMLElement, reduced: MediaQueryList) {
     const scroll = clamp(-scene.getBoundingClientRect().top, 0, maxScroll);
     const stageTop = stage.getBoundingClientRect().top;
     const front = head + scroll;
-    const progress = maxScroll ? scroll / maxScroll : 0;
     const exitSpan = Math.min(topExit, height * .42);
-    const percent = Math.round(progress * 100);
-    if (percent !== displayedPercent) {
-      displayedPercent = percent;
-      fill.style.transform = `scaleX(${progress})`;
-      label.textContent = `${percent}%`;
-    }
 
     // The bloom contour can settle on the last cluster as the remaining buds open.
     const bloom = Math.min(front - bloomThreshold * growthSpan, lastY);

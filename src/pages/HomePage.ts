@@ -1,4 +1,4 @@
-import flowerReadingMarkup from '../components/flower-reading.html?raw';
+import { AboutIndexSection } from './AboutIndexPage';
 
 export function HomePage() {
   return `<section class="hands-home" aria-labelledby="hero-title">
@@ -8,5 +8,5 @@ export function HomePage() {
       <h1 id="hero-title" lang="zh-CN"><span>欢迎来到</span> <span>我的设计空间</span></h1>
     </div>
   </section>
-  ${flowerReadingMarkup}`;
+  ${AboutIndexSection()}`;
 }

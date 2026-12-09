@@ -5,6 +5,8 @@
 html:not([data-shared-nav]) #app > .home-nav_component,
 [data-shared-nav] #app > .site-header { display: none; }
 [data-light-inner] #main { padding-top: var(--home-nav-height); }
+[data-blank-about] #main { min-height: 100svh; }
+[data-blank-about] #app > :is(.site-footer, .cursor, .loader) { display: none; }
 
 :is(.home-nav_component, .home-nav-drawer) {
   --home-nav-ink: #161616;
@@ -22,20 +24,16 @@ html:not([data-shared-nav]) #app > .home-nav_component,
     -webkit-backdrop-filter .45s, backdrop-filter .45s;
 }
 
-[data-about-index] :is(.home-nav_component, .home-nav-drawer) {
+[data-nav-surface="index-dark"] :is(.home-nav_component, .home-nav-drawer) {
   --home-nav-ink: var(--index-paper);
   --home-nav-paper: var(--index-dark);
   color-scheme: dark;
 }
 
-[data-about-index] #app[data-nav-paper] :is(.home-nav_component, .home-nav-drawer) {
+[data-nav-surface="index-paper"] :is(.home-nav_component, .home-nav-drawer) {
   --home-nav-ink: var(--index-dark);
   --home-nav-paper: var(--index-paper);
   color-scheme: light;
-}
-
-[data-hands-home] #app[data-nav-paper] :is(.home-nav_component, .home-nav-drawer) {
-  --home-nav-paper: var(--flower-reading-paper);
 }
 
 .home-nav_component {
@@ -95,7 +93,7 @@ html:not([data-shared-nav]) #app > .home-nav_component,
   display: flex;
   align-items: center;
   height: 22px;
-  gap: clamp(24px, calc(8vw - 48px), 88px);
+  gap: clamp(12px, calc(7vw - 57px), 70px);
 }
 
 .home-nav_component > .home-nav-cta { justify-self: end; }
