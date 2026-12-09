@@ -1,0 +1,24 @@
+[data-profile] #main { min-height: 100svh; }
+[data-profile] #app > :is(.site-footer, .cursor, .loader) { display: none; }
+
+.profile-lanyard {
+  position: relative;
+  width: min(100%, 620px);
+  height: min(clamp(340px, 58svh, 550px), 148vw);
+}
+
+.profile-lanyard__stage { position: absolute; inset: 0; }
+.profile-lanyard .lanyard-canvas:not([data-artwork-ready]) { visibility: hidden; }
+
+.profile-lanyard__fallback {
+  position: absolute;
+  top: 21.3%;
+  left: 27%;
+  height: 50%;
+  width: auto;
+  transform: translateX(-50%);
+  border-radius: 6%;
+  pointer-events: none;
+}
+
+.profile-lanyard:has(.lanyard-canvas[data-artwork-ready]) .profile-lanyard__fallback { display: none; }

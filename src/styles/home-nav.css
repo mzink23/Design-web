@@ -5,8 +5,6 @@
 html:not([data-shared-nav]) #app > .home-nav_component,
 [data-shared-nav] #app > .site-header { display: none; }
 [data-light-inner] #main { padding-top: var(--home-nav-height); }
-[data-blank-about] #main { min-height: 100svh; }
-[data-blank-about] #app > :is(.site-footer, .cursor, .loader) { display: none; }
 
 :is(.home-nav_component, .home-nav-drawer) {
   --home-nav-ink: #161616;

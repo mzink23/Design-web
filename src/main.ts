@@ -19,6 +19,7 @@ import { AboutPage } from './pages/AboutPage';
 import { CaseStudyPage } from './pages/CaseStudyPage';
 import { ContactPage, mountContact } from './pages/ContactPage';
 import { HomePage } from './pages/HomePage';
+import { ProfilePage } from './pages/ProfilePage';
 import { StoriesPage } from './pages/StoriesPage';
 import { mountWorkTrack, WorkPage } from './pages/WorkPage';
 import { projects } from './pages/projects';
@@ -72,7 +73,7 @@ function readyStage() {
 
 const pages: Record<string, { title: string; template: () => string }> = {
   '/': { title: 'Digital studio', template: HomePage },
-  '/work': { title: '关于我', template: () => '' },
+  '/work': { title: '关于我', template: ProfilePage },
   '/stories': { title: '一些故事', template: StoriesPage },
   '/sharing': { title: '我的分享', template: A24ShowcasePage },
   '/expectations': { title: '期望', template: WorkPage },
@@ -99,14 +100,14 @@ new Router(page, [canvasRoot, footer], reduced, readPageSurface, (path, y, focus
   };
   cleanPage();
   const home = normalized === '/';
-  const emptyAbout = normalized === '/work';
+  const profile = normalized === '/work';
   const stories = normalized === '/stories';
   const showcase = normalized === '/sharing';
-  const lightSubpage = emptyAbout || stories || showcase || normalized === '/expectations' || normalized === '/about' || normalized === '/contact';
+  const lightSubpage = profile || stories || showcase || normalized === '/expectations' || normalized === '/about' || normalized === '/contact';
   document.documentElement.toggleAttribute('data-hands-home', home);
   document.documentElement.toggleAttribute('data-shared-nav', home || lightSubpage);
   document.documentElement.toggleAttribute('data-light-inner', lightSubpage);
-  document.documentElement.toggleAttribute('data-blank-about', emptyAbout);
+  document.documentElement.toggleAttribute('data-profile', profile);
   document.documentElement.toggleAttribute('data-stories', stories);
   document.documentElement.toggleAttribute('data-a24-showcase', showcase);
   theme.content = stories ? '#f8f8f6' : home || lightSubpage ? '#f7f7f5' : '#101211';
@@ -141,6 +142,13 @@ new Router(page, [canvasRoot, footer], reduced, readPageSurface, (path, y, focus
       if (aboutRoot.isConnected) stopAbout = mountAboutIndex(aboutRoot, reduced);
     }).catch(console.error);
   }
+  const lanyard = page.querySelector<HTMLElement>('[data-profile-lanyard]');
+  let stopLanyard: (() => void) | undefined;
+  if (lanyard) {
+    void import('./components/ProfileLanyard').then(({ mountProfileLanyard }) => {
+      if (lanyard.isConnected) stopLanyard = mountProfileLanyard(lanyard);
+    }).catch(console.error);
+  }
   cleanPage = () => {
     handsVisibility?.disconnect();
     hands?.dispose();
@@ -148,6 +156,7 @@ new Router(page, [canvasRoot, footer], reduced, readPageSurface, (path, y, focus
     stopReveal();
     stopTrack();
     stopAbout();
+    stopLanyard?.();
   };
 });
 
