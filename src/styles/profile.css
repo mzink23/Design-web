@@ -2,9 +2,12 @@
 [data-profile] #app > :is(.site-footer, .cursor, .loader) { display: none; }
 
 .profile-lanyard {
+  /* The previous card occupied half the original scene height. */
+  --card-height: min(calc(clamp(340px, 58svh, 550px) * 1.25), 96vw);
+  --card-width: calc(var(--card-height) * 25 / 36);
   position: relative;
-  width: min(100%, 620px);
-  height: min(clamp(340px, 58svh, 550px), 148vw);
+  width: min(100%, 1120px);
+  height: calc(var(--card-height) / .825);
 }
 
 .profile-lanyard__stage { position: absolute; inset: 0; }
@@ -12,9 +15,9 @@
 
 .profile-lanyard__fallback {
   position: absolute;
-  top: 21.3%;
-  left: 27%;
-  height: 50%;
+  top: 13.8%;
+  left: max(27%, calc(var(--card-width) / 2 + 6%));
+  height: var(--card-height);
   width: auto;
   transform: translateX(-50%);
   border-radius: 6%;

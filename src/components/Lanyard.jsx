@@ -566,16 +566,17 @@ const solvePin = (body, grab, target) => {
   pushBody(body, r, normal.multiplyScalar(lambda));
 };
 
-const placeHanging = (sim, layout, intro) => {
+const placeHanging = (sim, layout, angle = 0) => {
   const { nodes, previous, velocities, body, anchor } = sim;
+  const stepX = sim.rest * Math.sin(angle);
+  const stepY = sim.rest * Math.cos(angle);
   nodes[0].copy(anchor);
   for (let i = 1; i <= JOINTS; i++) {
     nodes[i].copy(nodes[i - 1]);
-    if (intro) nodes[i].x += sim.rest;
-    else nodes[i].y -= sim.rest;
+    nodes[i].x += stepX;
+    nodes[i].y -= stepY;
   }
-  body.quaternion.identity();
-  if (intro) body.quaternion.setFromAxisAngle(new THREE.Vector3(0, 0, 1), Math.PI / 2);
+  body.quaternion.setFromAxisAngle(scratch.a.set(0, 0, 1), angle);
   body.hang.set(0, layout.hangY, 0);
   const offset = scratch.a.copy(body.hang).applyQuaternion(body.quaternion);
   body.position.copy(nodes[JOINTS]).sub(offset);
@@ -924,7 +925,8 @@ const Lanyard = ({
       foilUniforms.foilKey.value.set(-2.5, 4, 6).normalize().transformDirection(camera.matrixWorldInverse);
       foilUniforms.foilFill.value.set(3, -1, 4).normalize().transformDirection(camera.matrixWorldInverse);
       foilUniforms.foilTop.value.set(0.5, 4.5, 8).normalize().transformDirection(camera.matrixWorldInverse);
-      const anchorX = ((ANCHORS[s.anchor] ?? 0.5) - 0.5) * viewWidth;
+      const inset = layout.width / (2 * viewWidth) + 0.06;
+      const anchorX = (clamp(ANCHORS[s.anchor] ?? 0.5, inset, 1 - inset) - 0.5) * viewWidth;
       const anchorY = viewHeight / 2 + 0.2;
       const cardTop = viewHeight / 2 - viewHeight * mix(0.12, 0.42, clamp(s.strapLength, 0, 1));
       const hangTop = cardTop + (layout.hangY - layout.height / 2);
@@ -932,6 +934,7 @@ const Lanyard = ({
       configureSimulation(sim, layout, anchorY - hangTop);
       sim.nodes[0].copy(sim.anchor);
       sim.previous[0].copy(sim.anchor);
+      return viewWidth / 2 - Math.abs(anchorX);
     };
 
     const apply = () => {
@@ -954,12 +957,15 @@ const Lanyard = ({
       }
       const framingKey = `${layoutKey}|${s.size}|${s.anchor}|${s.strapLength}|${view.width}|${view.height}`;
       if (framingKey !== applied.framingKey) {
-        frameView();
+        const sideClearance = frameView();
         if (!placed) {
-          placeHanging(sim, layout, s.intro && !reducedMotion);
+          const reach = sim.rest * JOINTS + layout.hangY + layout.height / 2;
+          const swingRoom = (sideClearance - layout.width / 2) * 0.85;
+          const angle = s.intro && !reducedMotion ? Math.asin(clamp(swingRoom / reach, 0, 1)) : 0;
+          placeHanging(sim, layout, angle);
           placed = true;
         } else if (layoutKey !== applied.layoutKey) {
-          placeHanging(sim, layout, false);
+          placeHanging(sim, layout);
         }
       }
 
@@ -1140,7 +1146,7 @@ const Lanyard = ({
       const body = sim.body;
       if (!Number.isFinite(body.position.x + body.position.y + body.position.z + body.quaternion.w)) {
         sim.grab = null;
-        placeHanging(sim, layout, false);
+        placeHanging(sim, layout);
       }
       render();
       const resting = sim.calm > 1.2 && !sim.grab && current.breeze === 0;
