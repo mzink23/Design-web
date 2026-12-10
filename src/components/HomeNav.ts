@@ -95,7 +95,7 @@ export function setupHomeNav(root: HTMLElement) {
     observeScan.disconnect();
     showcaseListeners?.abort();
     showcaseScrollY = undefined;
-    const showcase = root.querySelector<HTMLIFrameElement>('.a24-showcase-frame');
+    const showcase = root.querySelector<HTMLIFrameElement>('.a24-showcase-frame, .expectations-frame');
     if (showcase) {
       showcaseListeners = new AbortController();
       const { signal } = showcaseListeners;

@@ -11,7 +11,7 @@ pnpm dev
 
 `pnpm build` 执行类型检查并生成 `dist/`。使用 `pnpm preview` 查看生产构建。部署到静态主机时，应把应用路由回退到 `index.html`，以便直接访问案例或刷新子页面。
 
-「我的分享」 (`/sharing`) 在统一导航下嵌入 `public/works/a24/` 的静态展厅，「期望」 (`/expectations`) 保留原作品列表。部署时应优先提供 `/works/a24/` 下的文件，再回退到主站的 SPA 入口。
+「我的分享」 (`/sharing`) 在统一导航下嵌入 `public/works/a24/` 的静态展厅。「期望」 (`/expectations`) 嵌入 `public/twohalves/` 的 Two Halves 作品集。部署时先提供这两个静态目录，再应用主站的 SPA 回退，并确保 `/twohalves/work/<slug>` 可重定向到对应目录的 `index.html`。
 
 首页首屏后接续 `INDEX` 作品内容。「一些故事」 (`/stories`) 提供原首页的多行文字、花丛和骑士插画。「关于我」 (`/work`) 展示可拖动和翻面的个人吊牌，原作品案例位于 `/work/:slug`。
 

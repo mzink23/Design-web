@@ -18,15 +18,17 @@ import { A24ShowcasePage } from './pages/A24ShowcasePage';
 import { AboutPage } from './pages/AboutPage';
 import { CaseStudyPage } from './pages/CaseStudyPage';
 import { ContactPage, mountContact } from './pages/ContactPage';
+import { ExpectationsPage } from './pages/ExpectationsPage';
 import { HomePage } from './pages/HomePage';
 import { ProfilePage } from './pages/ProfilePage';
 import { StoriesPage } from './pages/StoriesPage';
-import { mountWorkTrack, WorkPage } from './pages/WorkPage';
 import { projects } from './pages/projects';
 import type { Stage } from './webgl/Stage';
 
 const sharingPath = '/sharing';
-const showStartupLoader = location.pathname.replace(/\/+$/, '') !== sharingPath;
+const expectationsPath = '/expectations';
+const startupPath = location.pathname.replace(/\/+$/, '');
+const showStartupLoader = startupPath !== sharingPath && startupPath !== expectationsPath;
 const app = document.querySelector<HTMLElement>('#app')!;
 app.innerHTML = `<a href="#main" class="skip">Skip to content</a>
   ${homeNavMarkup}
@@ -79,7 +81,7 @@ const pages: Record<string, { title: string; template: () => string }> = {
   '/work': { title: '关于我', template: ProfilePage },
   '/stories': { title: '一些故事', template: StoriesPage },
   [sharingPath]: { title: '我的分享', template: A24ShowcasePage },
-  '/expectations': { title: '期望', template: WorkPage },
+  [expectationsPath]: { title: '期望', template: ExpectationsPage },
   '/about': { title: 'Studio', template: AboutPage },
   '/contact': { title: 'Contact', template: ContactPage },
 };
@@ -106,13 +108,15 @@ new Router(page, [canvasRoot, footer], reduced, readPageSurface, (path, y, focus
   const profile = normalized === '/work';
   const stories = normalized === '/stories';
   const showcase = normalized === sharingPath;
-  const lightSubpage = profile || stories || showcase || normalized === '/expectations' || normalized === '/about' || normalized === '/contact';
+  const expectations = normalized === expectationsPath;
+  const lightSubpage = profile || stories || showcase || expectations || normalized === '/about' || normalized === '/contact';
   document.documentElement.toggleAttribute('data-hands-home', home);
   document.documentElement.toggleAttribute('data-shared-nav', home || lightSubpage);
   document.documentElement.toggleAttribute('data-light-inner', lightSubpage);
   document.documentElement.toggleAttribute('data-profile', profile);
   document.documentElement.toggleAttribute('data-stories', stories);
   document.documentElement.toggleAttribute('data-a24-showcase', showcase);
+  document.documentElement.toggleAttribute('data-expectations', expectations);
   theme.content = stories ? '#f8f8f6' : home || lightSubpage ? '#f7f7f5' : '#101211';
   page.innerHTML = view.template();
   document.title = `${view.title} — FIELDWORK`;
@@ -136,7 +140,6 @@ new Router(page, [canvasRoot, footer], reduced, readPageSurface, (path, y, focus
   const flowerReading = page.querySelector<HTMLElement>('#flower-reading');
   const stopFlowers = flowerReading ? mountFlowerReading(flowerReading, reduced) : undefined;
   const stopReveal = revealText(page, reduced, focus);
-  const stopTrack = mountWorkTrack(page, reduced);
   mountContact(page);
   const aboutRoot = page.querySelector<HTMLElement>('.about-index');
   let stopAbout = () => {};
@@ -157,7 +160,6 @@ new Router(page, [canvasRoot, footer], reduced, readPageSurface, (path, y, focus
     hands?.dispose();
     stopFlowers?.();
     stopReveal();
-    stopTrack();
     stopAbout();
     stopLanyard?.();
   };

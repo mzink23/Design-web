@@ -1,2 +1,3 @@
 # Preserve the embedded showcase snapshots and browser bundles byte-for-byte.
 public/works/a24/** -text
+public/twohalves/** -text

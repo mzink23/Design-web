@@ -1,0 +1,36 @@
+/* Match the portfolio's --light-paper while retaining Two Halves' media treatments. */
+html:root {
+  --fieldwork-paper: #f7f7f5;
+  --line: var(--line-ink);
+  --fill: var(--ink);
+  --on-fill: var(--paper);
+  background-color: var(--fieldwork-paper);
+  color: var(--ink);
+  color-scheme: light;
+}
+
+html :is(.wk-stage, .wk-stack .wk-link) {
+  background-color: var(--fieldwork-paper);
+}
+
+/* Turn the opaque dark WebGL backdrop into shading over the shared paper. */
+.wk-glass {
+  filter: invert(1);
+  mix-blend-mode: multiply;
+  opacity: .22;
+}
+
+.wk-card[data-covered="1"] .wk-link {
+  color: var(--paper);
+}
+
+.wk-card:not([data-covered="1"]) :is(.wk-meta, .wk-name sup),
+.cs-meta dt {
+  color: #565653;
+}
+
+.cs-cta .btn-line:hover {
+  background-color: var(--ink);
+  border-color: var(--ink);
+  color: var(--paper);
+}

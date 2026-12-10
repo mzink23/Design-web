@@ -1,0 +1,18 @@
+.th-host-back {
+  position: fixed;
+  z-index: 2147483000;
+  right: max(1rem, env(safe-area-inset-right));
+  bottom: max(1rem, env(safe-area-inset-bottom));
+  background: #111;
+  color: #f5eee7;
+  border: 1px solid #746d66;
+  border-radius: 3px;
+  padding: .54rem .68rem;
+  font: .83rem/1.2 var(--font-cutive, 'Courier New'), monospace;
+  text-decoration: none;
+}
+
+.th-host-back:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
