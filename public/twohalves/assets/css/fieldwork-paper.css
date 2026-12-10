@@ -20,11 +20,17 @@ html :is(.wk-stage, .wk-stack .wk-link) {
   opacity: .22;
 }
 
-.wk-card[data-covered="1"] .wk-link {
-  color: var(--paper);
+/* Keep the covered cards on paper, even when the renderer disables their backdrop blur. */
+.wk-deck .wk-card[data-covered="1"] .wk-link {
+  background-color: var(--fieldwork-paper);
 }
 
-.wk-card:not([data-covered="1"]) :is(.wk-meta, .wk-name sup),
+/* The scroll timeline still drives the dimmer, with at most 2.5% effective black. */
+.wk-deck .wk-dim {
+  background-color: rgb(0 0 0 / .04);
+}
+
+.wk-card :is(.wk-meta, .wk-name sup),
 .cs-meta dt {
   color: #565653;
 }
