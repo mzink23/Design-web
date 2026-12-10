@@ -1,6 +1,5 @@
 import React, { useEffect, useRef } from 'react';
 import * as THREE from 'three';
-import { constrainToViewport, createViewportLimits } from './lanyardViewport.js';
 
 import './Lanyard.css';
 
@@ -869,8 +868,6 @@ const Lanyard = ({
     const tuck = new THREE.Vector3();
     const curve = new THREE.CatmullRomCurve3(controls, false, 'centripetal');
     const view = { width: 1, height: 1 };
-    const viewportLimits = createViewportLimits();
-    const gripOffset = new THREE.Vector3();
     let layout = cardLayout('portrait', 0.3);
     let applied = {};
     let strapScale = STRAP_WIDTH;
@@ -1106,25 +1103,7 @@ const Lanyard = ({
       clampGroup.position.copy(hang);
     };
 
-    const measureBounds = () => viewportLimits(sim.body, layout, THICKNESS + 2 * BEVEL + 0.002, camera, view);
-
-    const keepCardInView = () => {
-      const { position, velocity, hang, quaternion } = sim.body;
-      const { minX, maxX, minY, maxY, maxZ } = measureBounds();
-      const x = clamp(position.x, minX, maxX);
-      const y = clamp(position.y, minY, maxY);
-      const z = Math.min(position.z, maxZ);
-      if (x === position.x && y === position.y && z === position.z) return;
-      if ((x - position.x) * velocity.x < 0) velocity.x = 0;
-      if ((y - position.y) * velocity.y < 0) velocity.y = 0;
-      if (z < position.z && velocity.z > 0) velocity.z = 0;
-      position.set(x, y, z);
-      const end = sim.nodes[JOINTS].copy(hang).applyQuaternion(quaternion).add(position);
-      sim.lengths[JOINTS - 1] = end.distanceTo(sim.nodes[JOINTS - 1]);
-    };
-
     const render = () => {
-      if (settingsRef.current.measureCard) keepCardInView();
       cardGroup.position.copy(sim.body.position);
       cardGroup.quaternion.copy(sim.body.quaternion);
       updateBand();
@@ -1168,14 +1147,6 @@ const Lanyard = ({
       last = now;
       time += dt;
       const current = physics();
-      const grab = sim.grab;
-      if (settingsRef.current.measureCard && grab && !press) {
-        const { minX, maxX, minY, maxY, resistance } = measureBounds();
-        gripOffset.copy(grab.local).applyQuaternion(sim.body.quaternion);
-        grab.target.copy(grab.pointer);
-        grab.target.x = constrainToViewport(minX, maxX, grab.pointer.x - gripOffset.x, resistance) + gripOffset.x;
-        grab.target.y = constrainToViewport(minY, maxY, grab.pointer.y - gripOffset.y, resistance) + gripOffset.y;
-      }
       stepSimulation(sim, dt, current, time);
       const body = sim.body;
       if (!Number.isFinite(body.position.x + body.position.y + body.position.z + body.quaternion.w)) {
@@ -1229,18 +1200,18 @@ const Lanyard = ({
     };
 
     const onPointerDown = event => {
-      if (!settingsRef.current.interactive || event.button > 0) return;
+      if (!settingsRef.current.interactive || sim.grab || event.button > 0) return;
       toPointer(event);
       const hit = pickCard();
       if (!hit) return;
       sim.grab = {
+        pointerId: event.pointerId,
         local: hit.point.clone().sub(sim.body.position).applyQuaternion(sim.body.quaternion.clone().invert()),
         rotation: sim.body.quaternion.clone(),
         reach: hit.distance,
         depth: hit.point.z,
         from: hit.point.clone(),
-        target: hit.point.clone(),
-        pointer: hit.point.clone()
+        target: hit.point.clone()
       };
       press = { x: event.clientX, y: event.clientY, time: performance.now(), point: hit.point.clone() };
       canvas.setPointerCapture?.(event.pointerId);
@@ -1250,14 +1221,17 @@ const Lanyard = ({
     };
 
     const onPointerMove = event => {
-      if (!settingsRef.current.interactive) return;
+      const { interactive, measureCard } = settingsRef.current;
+      if (!interactive) return;
+      const grab = sim.grab;
+      if (grab && grab.pointerId !== event.pointerId) return;
       toPointer(event);
-      if (sim.grab) {
+      if (grab) {
         if (press && Math.hypot(event.clientX - press.x, event.clientY - press.y) > 6) press = null;
+        if (measureCard && press) return;
         const { ray } = raycaster;
-        const grab = sim.grab;
-        if (settingsRef.current.measureCard) {
-          ray.at((grab.depth - ray.origin.z) / ray.direction.z, grab.pointer);
+        if (measureCard) {
+          ray.at((grab.depth - ray.origin.z) / ray.direction.z, grab.target);
         } else {
           ray.at(grab.reach, grab.target);
         }
@@ -1270,11 +1244,12 @@ const Lanyard = ({
     };
 
     const onPointerUp = event => {
-      if (!sim.grab) return;
+      const grab = sim.grab;
+      if (!grab || (event.type !== 'blur' && grab.pointerId !== event.pointerId)) return;
       sim.grab = null;
       if (press && event.type === 'pointerup' && performance.now() - press.time < 450) flip(press.point);
       press = null;
-      canvas.releasePointerCapture?.(event.pointerId);
+      if (canvas.hasPointerCapture?.(grab.pointerId)) canvas.releasePointerCapture(grab.pointerId);
       setCursor(hovering && event.pointerType !== 'touch' ? 'grab' : '');
       start();
     };
@@ -1291,6 +1266,7 @@ const Lanyard = ({
     canvas.addEventListener('pointercancel', onPointerUp);
     canvas.addEventListener('lostpointercapture', onPointerUp);
     canvas.addEventListener('touchstart', onTouchStart, { passive: false });
+    window.addEventListener('blur', onPointerUp);
 
     const resize = () => {
       view.width = Math.max(1, container.clientWidth);
@@ -1329,6 +1305,7 @@ const Lanyard = ({
       canvas.removeEventListener('pointercancel', onPointerUp);
       canvas.removeEventListener('lostpointercapture', onPointerUp);
       canvas.removeEventListener('touchstart', onTouchStart);
+      window.removeEventListener('blur', onPointerUp);
       [bodyMesh, frontMesh, backMesh, ring, clampMesh, eyelet, band].forEach(mesh => mesh.geometry?.dispose());
       [frontMaterial, backMaterial, edgeMaterial, metalMaterial, bandMaterial].forEach(material => material.dispose());
       [frontTexture, backTexture, strapTexture, grain, weave].forEach(texture => texture.dispose());
