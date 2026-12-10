@@ -2,12 +2,14 @@
 [data-profile] #app > :is(.site-footer, .cursor, .loader) { display: none; }
 
 .profile-lanyard {
-  /* The previous card occupied half the original scene height. */
-  --card-height: min(calc(clamp(340px, 58svh, 550px) * 1.25), 96vw);
+  --stage-height: max(1px, calc(100dvh - var(--home-nav-height)));
+  --card-top: clamp(38px, 11svh, 104px);
+  /* 80% of the previous card height, with room on short screens. */
+  --card-height: min(clamp(340px, 58svh, 550px), 76.8vw, max(1px, calc(var(--stage-height) - var(--card-top) - 24px)));
   --card-width: calc(var(--card-height) * 25 / 36);
   position: relative;
-  width: min(100%, 1120px);
-  height: calc(var(--card-height) / .825);
+  width: 100%;
+  height: var(--stage-height);
 }
 
 .profile-lanyard__stage { position: absolute; inset: 0; }
@@ -15,13 +17,13 @@
 
 .profile-lanyard__fallback {
   position: absolute;
-  top: 13.8%;
-  left: max(27%, calc(var(--card-width) / 2 + 6%));
+  top: var(--card-top);
+  left: max(min(27%, 302.4px), calc(var(--card-width) / 2 + 6%));
   height: var(--card-height);
-  width: auto;
+  width: var(--card-width);
   transform: translateX(-50%);
   border-radius: 6%;
   pointer-events: none;
 }
 
-.profile-lanyard:has(.lanyard-canvas[data-artwork-ready]) .profile-lanyard__fallback { display: none; }
+.profile-lanyard:has(.lanyard-canvas[data-artwork-ready]) .profile-lanyard__fallback { visibility: hidden; }

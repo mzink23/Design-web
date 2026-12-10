@@ -6,4 +6,5 @@ export default function Lanyard(props: {
   anchor?: 'left' | 'center' | 'right';
   size?: number;
   strapLength?: number;
+  measureCard?: () => { height: number; centerX: number; top: number };
 }): ReactElement;

@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import * as THREE from 'three';
+import { constrainToViewport, createViewportLimits } from './lanyardViewport.js';
 
 import './Lanyard.css';
 
@@ -714,6 +715,7 @@ const Lanyard = ({
   strapImage,
   strapColor = '#111111',
   strapWidth = 0.65,
+  measureCard,
   metal = 'silver',
   gravity = 1,
   damping = 0.5,
@@ -742,6 +744,7 @@ const Lanyard = ({
     strapImage,
     strapColor,
     strapWidth,
+    measureCard,
     metal,
     gravity,
     damping,
@@ -866,6 +869,8 @@ const Lanyard = ({
     const tuck = new THREE.Vector3();
     const curve = new THREE.CatmullRomCurve3(controls, false, 'centripetal');
     const view = { width: 1, height: 1 };
+    const viewportLimits = createViewportLimits();
+    const gripOffset = new THREE.Vector3();
     let layout = cardLayout('portrait', 0.3);
     let applied = {};
     let strapScale = STRAP_WIDTH;
@@ -913,9 +918,10 @@ const Lanyard = ({
     const frameView = () => {
       const s = settingsRef.current;
       const aspect = view.width / view.height;
-      let viewHeight = layout.height / clamp(s.size, 0.15, 0.9);
-      const minimumWidth = layout.width / 0.72;
-      if (viewHeight * aspect < minimumWidth) viewHeight = minimumWidth / aspect;
+      const card = s.measureCard?.();
+      const viewHeight = card?.height
+        ? layout.height * view.height / card.height
+        : Math.max(layout.height / clamp(s.size, 0.15, 0.9), layout.width / (0.72 * aspect));
       const viewWidth = viewHeight * aspect;
       camera.aspect = aspect;
       camera.position.set(0, 0, viewHeight / 2 / Math.tan((FOV * Math.PI) / 360));
@@ -926,9 +932,11 @@ const Lanyard = ({
       foilUniforms.foilFill.value.set(3, -1, 4).normalize().transformDirection(camera.matrixWorldInverse);
       foilUniforms.foilTop.value.set(0.5, 4.5, 8).normalize().transformDirection(camera.matrixWorldInverse);
       const inset = layout.width / (2 * viewWidth) + 0.06;
-      const anchorX = (clamp(ANCHORS[s.anchor] ?? 0.5, inset, 1 - inset) - 0.5) * viewWidth;
+      const anchor = card ? card.centerX / view.width : clamp(ANCHORS[s.anchor] ?? 0.5, inset, 1 - inset);
+      const anchorX = (anchor - 0.5) * viewWidth;
       const anchorY = viewHeight / 2 + 0.2;
-      const cardTop = viewHeight / 2 - viewHeight * mix(0.12, 0.42, clamp(s.strapLength, 0, 1));
+      const cardOffset = card ? card.top / view.height : mix(0.12, 0.42, clamp(s.strapLength, 0, 1));
+      const cardTop = viewHeight * (0.5 - cardOffset);
       const hangTop = cardTop + (layout.hangY - layout.height / 2);
       sim.anchor.set(anchorX, anchorY, 0);
       configureSimulation(sim, layout, anchorY - hangTop);
@@ -1098,7 +1106,25 @@ const Lanyard = ({
       clampGroup.position.copy(hang);
     };
 
+    const measureBounds = () => viewportLimits(sim.body, layout, THICKNESS + 2 * BEVEL + 0.002, camera, view);
+
+    const keepCardInView = () => {
+      const { position, velocity, hang, quaternion } = sim.body;
+      const { minX, maxX, minY, maxY, maxZ } = measureBounds();
+      const x = clamp(position.x, minX, maxX);
+      const y = clamp(position.y, minY, maxY);
+      const z = Math.min(position.z, maxZ);
+      if (x === position.x && y === position.y && z === position.z) return;
+      if ((x - position.x) * velocity.x < 0) velocity.x = 0;
+      if ((y - position.y) * velocity.y < 0) velocity.y = 0;
+      if (z < position.z && velocity.z > 0) velocity.z = 0;
+      position.set(x, y, z);
+      const end = sim.nodes[JOINTS].copy(hang).applyQuaternion(quaternion).add(position);
+      sim.lengths[JOINTS - 1] = end.distanceTo(sim.nodes[JOINTS - 1]);
+    };
+
     const render = () => {
+      if (settingsRef.current.measureCard) keepCardInView();
       cardGroup.position.copy(sim.body.position);
       cardGroup.quaternion.copy(sim.body.quaternion);
       updateBand();
@@ -1142,6 +1168,14 @@ const Lanyard = ({
       last = now;
       time += dt;
       const current = physics();
+      const grab = sim.grab;
+      if (settingsRef.current.measureCard && grab && !press) {
+        const { minX, maxX, minY, maxY, resistance } = measureBounds();
+        gripOffset.copy(grab.local).applyQuaternion(sim.body.quaternion);
+        grab.target.copy(grab.pointer);
+        grab.target.x = constrainToViewport(minX, maxX, grab.pointer.x - gripOffset.x, resistance) + gripOffset.x;
+        grab.target.y = constrainToViewport(minY, maxY, grab.pointer.y - gripOffset.y, resistance) + gripOffset.y;
+      }
       stepSimulation(sim, dt, current, time);
       const body = sim.body;
       if (!Number.isFinite(body.position.x + body.position.y + body.position.z + body.quaternion.w)) {
@@ -1203,8 +1237,10 @@ const Lanyard = ({
         local: hit.point.clone().sub(sim.body.position).applyQuaternion(sim.body.quaternion.clone().invert()),
         rotation: sim.body.quaternion.clone(),
         reach: hit.distance,
+        depth: hit.point.z,
         from: hit.point.clone(),
-        target: hit.point.clone()
+        target: hit.point.clone(),
+        pointer: hit.point.clone()
       };
       press = { x: event.clientX, y: event.clientY, time: performance.now(), point: hit.point.clone() };
       canvas.setPointerCapture?.(event.pointerId);
@@ -1218,7 +1254,13 @@ const Lanyard = ({
       toPointer(event);
       if (sim.grab) {
         if (press && Math.hypot(event.clientX - press.x, event.clientY - press.y) > 6) press = null;
-        raycaster.ray.at(sim.grab.reach, sim.grab.target);
+        const { ray } = raycaster;
+        const grab = sim.grab;
+        if (settingsRef.current.measureCard) {
+          ray.at((grab.depth - ray.origin.z) / ray.direction.z, grab.pointer);
+        } else {
+          ray.at(grab.reach, grab.target);
+        }
         start();
         return;
       }
