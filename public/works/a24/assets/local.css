@@ -16,3 +16,29 @@ html[data-a24-placeholder] [data-trailer-meta],
 html[data-a24-placeholder] [data-trailer-control="playpause"],
 html[data-a24-placeholder] [data-trailer-control="mute"],
 html[data-a24-placeholder] [data-trailer-time] { display: none; }
+
+.preloader__count[data-local-labels] > .preloader__cell { visibility: hidden; }
+.preloader__local-mask {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 2.5em;
+  height: 1em;
+  overflow: hidden;
+  transform: translateX(-50%);
+  letter-spacing: normal;
+}
+.preloader__local-reel {
+  display: block;
+  transform: translateY(1em);
+  will-change: transform;
+}
+.preloader__local-row {
+  display: grid;
+  place-items: center;
+  height: 1em;
+  white-space: nowrap;
+}
+.preloader__local-row[lang="zh-CN"] {
+  font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+}

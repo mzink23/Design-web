@@ -128,8 +128,84 @@
     },
   });
 
+  function mountSharingReel(count, gsap) {
+    const drums = count.querySelectorAll('.preloader__drum');
+    if (drums.length !== 3) return;
+    const labels = ['加载', '等会', '别急', '快了', '完成'];
+    const symbols = '!@#%&*+=?<>~^ABCXYZ';
+    const fillerRows = 3;
+    const rowsPerBeat = fillerRows + 1;
+    const mask = document.createElement('span');
+    const shell = document.createElement('span');
+    const reel = document.createElement('span');
+    mask.className = 'preloader__local-mask';
+    shell.className = 'preloader__shell';
+    reel.className = 'preloader__local-reel';
+
+    const addRow = (text, lang) => {
+      const row = document.createElement('span');
+      row.className = 'preloader__local-row';
+      row.textContent = text;
+      if (lang) row.lang = lang;
+      reel.appendChild(row);
+    };
+    labels.forEach((label, index) => {
+      if (index) {
+        for (let row = 0; row < fillerRows; row++) {
+          const first = Math.floor(Math.random() * symbols.length);
+          const second = Math.floor(Math.random() * symbols.length);
+          addRow(symbols[first] + symbols[second]);
+        }
+      }
+      addRow(label, 'zh-CN');
+    });
+    shell.appendChild(reel);
+    mask.appendChild(shell);
+    count.appendChild(mask);
+    count.dataset.localLabels = '';
+
+    const exitShell = drums[1].parentElement;
+    const clockDrum = drums[2];
+    let roll;
+    let beat = -1;
+    let ease;
+    function sync() {
+      if (!count.isConnected) {
+        gsap.ticker.remove(sync);
+        return;
+      }
+      // This drum rolls on all five native beats. Read its tweens without changing their timing.
+      const next = gsap.getTweensOf(clockDrum).find(tween => tween.duration() && 'yPercent' in tween.vars);
+      if (next && next !== roll && beat < labels.length - 1) {
+        roll = next;
+        beat++;
+        ease = gsap.parseEase(roll.vars.ease);
+      }
+      if (roll) {
+        // Settle a little before the numeric roll to give each word a readable pause.
+        const progress = ease(Math.min(1, roll.progress() / (beat ? .72 : 1)));
+        const distance = beat ? rowsPerBeat : 1;
+        const offset = -beat * rowsPerBeat + (1 - progress) * distance;
+        reel.style.transform = `translateY(${offset}em)`;
+      }
+      shell.style.transform = exitShell.style.transform;
+    }
+    gsap.ticker.add(sync);
+  }
+
   document.addEventListener('DOMContentLoaded', () => {
     const root = document.documentElement;
+    if (initial.searchParams.get('loading') === 'sharing' && root.hasAttribute('data-preload')) {
+      const attachReel = () => {
+        const count = document.querySelector('[data-preloader] .preloader__count');
+        if (count && window.gsap) mountSharingReel(count, window.gsap);
+        if (count || !root.hasAttribute('data-preload')) observer.disconnect();
+      };
+      const observer = new MutationObserver(attachReel);
+      observer.observe(document.body, { childList: true });
+      observer.observe(root, { attributeFilter: ['data-preload'] });
+      attachReel();
+    }
     const leftLabel = root.dataset.preloaderLeftLabel;
     if (leftLabel && root.hasAttribute('data-preload')) {
       // The engine inserts this label once the preloader's disc scene is ready.
