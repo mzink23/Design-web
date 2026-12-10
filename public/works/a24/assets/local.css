@@ -11,6 +11,10 @@
   border: 1px solid #1113;
 }
 .a24-back-link:focus-visible { outline: 2px solid currentColor; }
+
+/* Preserve the navigation animation's leading slot without showing the wordmark. */
+.nav .nav-center__list > li > .nav-logo { visibility: hidden; }
+
 html[data-a24-placeholder] [data-trailer-unmute],
 html[data-a24-placeholder] [data-trailer-meta],
 html[data-a24-placeholder] [data-trailer-control="playpause"],
