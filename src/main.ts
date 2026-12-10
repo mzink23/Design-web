@@ -25,6 +25,8 @@ import { mountWorkTrack, WorkPage } from './pages/WorkPage';
 import { projects } from './pages/projects';
 import type { Stage } from './webgl/Stage';
 
+const sharingPath = '/sharing';
+const showStartupLoader = location.pathname.replace(/\/+$/, '') !== sharingPath;
 const app = document.querySelector<HTMLElement>('#app')!;
 app.innerHTML = `<a href="#main" class="skip">Skip to content</a>
   ${homeNavMarkup}
@@ -37,7 +39,7 @@ app.innerHTML = `<a href="#main" class="skip">Skip to content</a>
     <a class="text-link meta" href="/contact" data-route>Contact <span aria-hidden="true">↗</span></a>
   </footer>
   <div class="cursor" aria-hidden="true"><span class="cursor-ring meta"></span></div>
-  ${preloaderMarkup}`;
+  ${showStartupLoader ? preloaderMarkup : ''}`;
 
 const page = app.querySelector<HTMLElement>('#main')!;
 const canvasRoot = app.querySelector<HTMLElement>('#gl-stage')!;
@@ -50,7 +52,8 @@ const cursor = new Cursor(app.querySelector('.cursor')!);
 const audio = new StudioAudio();
 const updateHeader = setupHeader(app, audio);
 const updateHomeNav = setupHomeNav(app);
-const loader = new Preloader(app.querySelector('.loader')!);
+const loaderElement = app.querySelector<HTMLElement>('.loader');
+const loader = loaderElement ? new Preloader(loaderElement) : undefined;
 let stage: Stage | undefined;
 let pendingStage: Promise<void> | undefined;
 let hands: ReturnType<typeof mountDotHands>;
@@ -75,7 +78,7 @@ const pages: Record<string, { title: string; template: () => string }> = {
   '/': { title: 'Digital studio', template: HomePage },
   '/work': { title: '关于我', template: ProfilePage },
   '/stories': { title: '一些故事', template: StoriesPage },
-  '/sharing': { title: '我的分享', template: A24ShowcasePage },
+  [sharingPath]: { title: '我的分享', template: A24ShowcasePage },
   '/expectations': { title: '期望', template: WorkPage },
   '/about': { title: 'Studio', template: AboutPage },
   '/contact': { title: 'Contact', template: ContactPage },
@@ -102,7 +105,7 @@ new Router(page, [canvasRoot, footer], reduced, readPageSurface, (path, y, focus
   const home = normalized === '/';
   const profile = normalized === '/work';
   const stories = normalized === '/stories';
-  const showcase = normalized === '/sharing';
+  const showcase = normalized === sharingPath;
   const lightSubpage = profile || stories || showcase || normalized === '/expectations' || normalized === '/about' || normalized === '/contact';
   document.documentElement.toggleAttribute('data-hands-home', home);
   document.documentElement.toggleAttribute('data-shared-nav', home || lightSubpage);
@@ -171,8 +174,8 @@ reduced.addEventListener('change', () => {
   else readyStage();
 });
 const initialAssets = preload(Array.from(page.querySelectorAll('img[data-preload]')), (done, total) => {
-  loader.showProgress(done, total);
-}).then(() => loader.dismiss(reduced.matches));
+  loader?.showProgress(done, total);
+}).then(() => loader?.dismiss(reduced.matches));
 
 const introHost = document.getElementById('home-preloader');
 if (introHost) {

@@ -1,4 +1,4 @@
-[data-a24-showcase] #app > :is(.site-footer, .cursor) { display: none; }
+[data-a24-showcase] #app > :is(.site-footer, .cursor, .loader) { display: none; }
 
 .a24-showcase-frame {
   display: block;
