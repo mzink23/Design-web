@@ -13,6 +13,24 @@ html :is(.wk-stage, .wk-stack .wk-link) {
   background-color: var(--fieldwork-paper);
 }
 
+.wk-title[lang="zh-CN"] {
+  /* The original 16:10 preview width plus the two .18em flex gaps. */
+  --title-preview-space: 1.608em;
+  flex-wrap: nowrap;
+  white-space: nowrap;
+}
+
+.wk-title[lang="zh-CN"] > span { flex: none; }
+
+.wk-title[lang="zh-CN"] > span:not(.wk-window) {
+  /* Fit all eight glyphs without scaling the preview or the gaps around it. */
+  font-size: min(.82em, calc((100vw - 2 * var(--pad) - var(--title-preview-space) - 20px) / 8));
+}
+
+@media (max-width: 760px) {
+  .wk-title[lang="zh-CN"] { --title-preview-space: 2.232em; }
+}
+
 /* Turn the opaque dark WebGL backdrop into shading over the shared paper. */
 .wk-glass {
   filter: invert(1);
