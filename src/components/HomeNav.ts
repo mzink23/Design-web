@@ -6,7 +6,7 @@ const links = [
   ['/work', '关于我', 'zh-CN'],
   ['/stories', '一些故事', 'zh-CN'],
   ['/sharing', '我的分享', 'zh-CN'],
-  ['/expectations', '期望', 'zh-CN'],
+  ['/expectations', '我的作品', 'zh-CN'],
   ['/about', 'Studio'],
   ['/contact', 'Contact'],
 ].map(([href, label, lang]) => `<a class="home-nav-link" href="${href}" data-route${lang ? ` lang="${lang}"` : ''}>${label}</a>`).join('');
