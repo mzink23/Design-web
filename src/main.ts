@@ -15,20 +15,21 @@ import { homeNavMarkup, setupHomeNav } from './components/HomeNav';
 import { Preloader, preloaderMarkup } from './components/Preloader';
 import { revealText } from './components/SplitText';
 import { A24ShowcasePage } from './pages/A24ShowcasePage';
-import { AboutPage } from './pages/AboutPage';
 import { CaseStudyPage } from './pages/CaseStudyPage';
 import { ContactPage, mountContact } from './pages/ContactPage';
 import { ExpectationsPage } from './pages/ExpectationsPage';
 import { HomePage } from './pages/HomePage';
 import { ProfilePage } from './pages/ProfilePage';
+import { RecordWallPage } from './pages/RecordWallPage';
 import { StoriesPage } from './pages/StoriesPage';
 import { projects } from './pages/projects';
 import type { Stage } from './webgl/Stage';
 
 const sharingPath = '/sharing';
 const expectationsPath = '/expectations';
+const recordWallPath = '/about';
 const startupPath = location.pathname.replace(/\/+$/, '');
-const showStartupLoader = startupPath !== sharingPath && startupPath !== expectationsPath;
+const showStartupLoader = ![sharingPath, expectationsPath, recordWallPath].includes(startupPath);
 const app = document.querySelector<HTMLElement>('#app')!;
 app.innerHTML = `<a href="#main" class="skip">Skip to content</a>
   ${homeNavMarkup}
@@ -82,7 +83,7 @@ const pages: Record<string, { title: string; template: () => string }> = {
   '/stories': { title: '一些故事', template: StoriesPage },
   [sharingPath]: { title: '我的分享', template: A24ShowcasePage },
   [expectationsPath]: { title: '期望', template: ExpectationsPage },
-  '/about': { title: 'Studio', template: AboutPage },
+  [recordWallPath]: { title: '饮冰室', template: RecordWallPage },
   '/contact': { title: 'Contact', template: ContactPage },
 };
 for (const project of projects) {
@@ -109,7 +110,8 @@ new Router(page, [canvasRoot, footer], reduced, readPageSurface, (path, y, focus
   const stories = normalized === '/stories';
   const showcase = normalized === sharingPath;
   const expectations = normalized === expectationsPath;
-  const lightSubpage = profile || stories || showcase || expectations || normalized === '/about' || normalized === '/contact';
+  const recordWall = normalized === recordWallPath;
+  const lightSubpage = profile || stories || showcase || expectations || recordWall || normalized === '/contact';
   document.documentElement.toggleAttribute('data-hands-home', home);
   document.documentElement.toggleAttribute('data-shared-nav', home || lightSubpage);
   document.documentElement.toggleAttribute('data-light-inner', lightSubpage);
@@ -117,6 +119,7 @@ new Router(page, [canvasRoot, footer], reduced, readPageSurface, (path, y, focus
   document.documentElement.toggleAttribute('data-stories', stories);
   document.documentElement.toggleAttribute('data-a24-showcase', showcase);
   document.documentElement.toggleAttribute('data-expectations', expectations);
+  document.documentElement.toggleAttribute('data-record-wall', recordWall);
   theme.content = stories ? '#f8f8f6' : home || lightSubpage ? '#f7f7f5' : '#101211';
   page.innerHTML = view.template();
   document.title = `${view.title} — FIELDWORK`;

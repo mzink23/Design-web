@@ -69,11 +69,6 @@
 .next-case { display: block; }
 .next-case > .meta { color: var(--accent); display: block; margin-bottom: 1rem; }
 .next-case:hover .display { color: var(--accent); }
-.studio-grid { align-items: start; }
-.studio-grid figure { grid-column: 1 / 7; }
-.studio-grid > div { grid-column: 8 / 13; }
-.studio-grid h2 { font-size: clamp(1.6rem, 3.5vw, 3.75rem); letter-spacing: -.06em; line-height: 1; }
-.studio-grid p { margin-block: 1.4rem; color: var(--muted); max-width: 40ch; }
 .contact-body { display: grid; gap: 1.25rem; align-content: start; padding-bottom: 7rem; }
 .contact-body .mail { font-size: clamp(1.6rem, 5.8vw, 6rem); letter-spacing: -.06em; line-height: 1.2; width: fit-content; overflow-wrap: anywhere; }
 .contact-body .mail:hover { color: var(--accent); }
@@ -100,7 +95,7 @@
   .menu-toggle { display: block; grid-column: 3; border: 1px solid var(--line); border-radius: 100px; padding: .45rem .63rem; }
   .wordmark { font-size: 1.08rem; gap: .3rem; }
   .mark { font-size: 1.25rem; }
-  .case-body .meta, .case-body div, .studio-grid figure, .studio-grid > div { grid-column: 1 / -1; }
+  .case-body .meta, .case-body div { grid-column: 1 / -1; }
   .work-track .project-card { flex-basis: min(82vw, 31rem); }
   .case-hero { aspect-ratio: 1.35; }
   .site-footer { flex-wrap: wrap; }

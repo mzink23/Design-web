@@ -1,0 +1,10 @@
+[data-record-wall] #app > :is(.site-footer, .cursor) { display: none; }
+
+.record-wall-frame {
+  display: block;
+  width: 100%;
+  height: calc(100vh - var(--home-nav-height));
+  height: calc(100dvh - var(--home-nav-height));
+  border: 0;
+  background: #e9e9ec;
+}
