@@ -9,12 +9,13 @@ const windows = [
   { hand: 1, start: 10.4, end: 12 },
   { hand: 0, start: 14.6, end: 16.2 },
 ] as const;
+export const poseBlendDuration = windows[0].end - windows[0].start;
 const chance = .1;
 const poseSeed = 23;
 const pairedDelay = 2;
 
 type Transition = { from: Pose; to: Pose };
-type Frame = Transition & { mix: number };
+export type PoseFrame = Transition & { mix: number };
 type PoseCEpisode = { start: number; end: number };
 type EventWindow = ReturnType<typeof windowAt>;
 type ScheduledTransition = Transition & EventWindow & { episode?: PoseCEpisode };
@@ -92,10 +93,10 @@ export function createPoseTimeline(hash: (a: number, b: number) => number,
     return first - 1;
   }
 
-  const framesAt = (seconds: number): HandPair<Frame> => {
+  const framesAt = (seconds: number): HandPair<PoseFrame> => {
     const eventIndex = eventAt(seconds);
 
-    const frame = (hand: 0 | 1): Frame => {
+    const frame = (hand: 0 | 1): PoseFrame => {
       const latest = events[eventIndex];
       const event = latest?.hand === hand ? latest : events[eventIndex - 1];
       if (!event) return initial;

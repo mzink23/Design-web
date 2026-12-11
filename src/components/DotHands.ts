@@ -1,14 +1,22 @@
-import { createPoseTimeline, duration, type HandPair, type Pose } from './dotHandsTimeline';
+import { createPoseTimeline, duration, poseBlendDuration, type HandPair, type Pose, type PoseFrame } from './dotHandsTimeline';
 
 type SourceRect = readonly [number, number, number, number];
 type TilePair = HandPair<HTMLCanvasElement>;
 type HandTransform = ReturnType<typeof handTransform>;
 type PhotoColumn = { x: number; top: number; bottom: number };
 type TitleBounds = { left: number; right: number; top: number; bottom: number };
+type PoseOverride = {
+  from: HandPair<PoseFrame>;
+  start: number;
+  settled: number;
+  release: number;
+  resumeTime: number;
+  titleFrom: number;
+};
 
 const titleLead = .44;
 const titleReturn = .48;
-const poseCHold = 10_000;
+const poseCHold = 10;
 const cFrame = { from: 'C', to: 'C', mix: 0 } as const;
 const cPair = [cFrame, cFrame] as const;
 
@@ -32,6 +40,12 @@ const hash = (x: number, y: number) => {
 function smooth(a: number, b: number, x: number) {
   const value = clamp((x - a) / (b - a), 0, 1);
   return value * value * (3 - 2 * value);
+}
+
+function dissolveOpacity(seed: number, mix: number, column: number, row: number, tick: number) {
+  const edge = Math.abs(seed - mix);
+  if (mix <= .001 || mix >= .999 || edge >= .12) return 1;
+  return (edge / .12) * (hash(column + tick, row) <= .4 ? .3 : 1);
 }
 
 function titleSpring(elapsed: number, travelTime: number) {
@@ -211,7 +225,7 @@ export function mountDotHands(canvas: HTMLCanvasElement, reduced: MediaQueryList
   const drawingContext = canvas.getContext('2d');
   if (!drawingContext) return;
   const context = drawingContext;
-  const [fieldFrom, fieldTo] = [makeField(), makeField()];
+  const [fieldFrom, fieldTo, fieldEntry] = [makeField(), makeField(), makeField()];
   const timeline = createPoseTimeline(hash, smooth);
   // A hash above the trigger threshold keeps the same four windows in A/B-only mode.
   const fallbackTimeline = createPoseTimeline(() => 1, smooth);
@@ -229,9 +243,10 @@ export function mountDotHands(canvas: HTMLCanvasElement, reduced: MediaQueryList
   let cProfiles: HandPair<PhotoColumn[]> | undefined;
   let startedAt: number | undefined;
   let lastTime = 0;
+  let lastFrames = timeline(0);
   let manual = false;
   let timelineOffset = 0;
-  let forcedUntil: number | undefined;
+  let poseOverride: PoseOverride | undefined;
   let releaseTimer: number | undefined;
   let titleReleasedAt: number | undefined;
 
@@ -271,9 +286,9 @@ export function mountDotHands(canvas: HTMLCanvasElement, reduced: MediaQueryList
   function updateTitle(seconds: number) {
     if (!copy || !cProfiles) return;
     const lead = reduced.matches ? 0 : titleLead;
-    const forced = forcedUntil !== undefined;
-    const episode = forced ? undefined : timeline.episodeAt(seconds + lead);
-    let lift = forced ? titleLift : 0;
+    const episode = poseOverride ? undefined : timeline.episodeAt(seconds + lead);
+    let lift = poseOverride ? titleLift * lerp(poseOverride.titleFrom, 1, reduced.matches
+      ? 1 : titleSpring(lastTime - poseOverride.start, titleLead)) : 0;
     if (episode && titleLift) {
       lift = titleLift * (reduced.matches
         ? Number(seconds >= episode.start && seconds < episode.end)
@@ -296,25 +311,44 @@ export function mountDotHands(canvas: HTMLCanvasElement, reduced: MediaQueryList
     const { width, height, step, rowStep, cols, rows, seeds, fades } = grid;
     const angle = 2 * Math.PI * t / duration;
     const poseTime = lastTime + (manual ? 0 : timelineOffset);
-    const [left, right] = forcedUntil !== undefined ? cPair : (cTiles ? timeline : fallbackTimeline)(poseTime);
+    let entryMix = 0;
+    if (!poseOverride) {
+      lastFrames = (cTiles ? timeline : fallbackTimeline)(poseTime);
+    } else if (!reduced.matches && lastTime < poseOverride.settled) {
+      lastFrames = poseOverride.from;
+      entryMix = smooth(poseOverride.start, poseOverride.settled, lastTime);
+    } else if (lastTime < poseOverride.release) {
+      lastFrames = cPair;
+    } else {
+      const { release, resumeTime } = poseOverride;
+      const frame: PoseFrame = {
+        from: 'C', to: timeline(resumeTime)[0].to, mix: smooth(release, release + poseBlendDuration, lastTime),
+      };
+      lastFrames = [frame, frame];
+    }
+    const [left, right] = lastFrames;
     updateTitle(poseTime);
     const tiles = { ...abTiles, C: cTiles ?? abTiles.A };
     const normal = [handTransform(grid, angle, true), handTransform(grid, angle, false)] as const;
+    const weights = [lerp(poseCWeight(left), 1, entryMix), lerp(poseCWeight(right), 1, entryMix)] as const;
     const upright = [
-      handPlacement(grid, normal[0], true, poseCWeight(left), tiles.C[0].height / tiles.C[0].width),
-      handPlacement(grid, normal[1], false, poseCWeight(right), tiles.C[1].height / tiles.C[1].width),
+      handPlacement(grid, normal[0], true, weights[0], tiles.C[0].height / tiles.C[0].width),
+      handPlacement(grid, normal[1], false, weights[1], tiles.C[1].height / tiles.C[1].width),
     ] as const;
     if (title.length && cProfiles) {
-      for (const [index, frame] of [left, right].entries()) {
-        if (poseCWeight(frame) === 0) continue;
+      for (const [index, weight] of weights.entries()) {
+        if (weight === 0) continue;
         // On wide screens the header limits the title lift, so clear any remaining overlap below it.
         upright[index].y += titleClearance(upright[index], cProfiles[index], title, appliedLift, step * 2);
       }
     }
     const from = samplePose(fieldFrom, grid, [tiles[left.from][0], tiles[right.from][1]], normal, upright,
       [left.from, right.from]);
-    const to = samplePose(fieldTo, grid, [tiles[left.to][0], tiles[right.to][1]], normal, upright,
+    const to = left.from === left.to && right.from === right.to ? from
+      : samplePose(fieldTo, grid, [tiles[left.to][0], tiles[right.to][1]], normal, upright,
       [left.to, right.to]);
+    // Dissolve over the current frame, including any A/B transition already on screen.
+    const entry = entryMix > 0 ? samplePose(fieldEntry, grid, tiles.C, normal, upright, ['C', 'C']) : undefined;
     const tick = Math.floor(t * 7);
     const baseRadius = step * .46;
     context.clearRect(0, 0, width, height);
@@ -329,20 +363,17 @@ export function mountDotHands(canvas: HTMLCanvasElement, reduced: MediaQueryList
         const mix = hand.mix;
         const seed = seeds[index];
         const useTo = seed < mix;
-        const isC = (useTo ? hand.to : hand.from) === 'C';
+        const baseIsC = (useTo ? hand.to : hand.from) === 'C';
+        const entering = entry && seed < entryMix;
+        const isC = entering || baseIsC;
         const coverage = isC ? 1 : fades[index];
         if (!coverage) continue;
-        const image = useTo ? to : from;
+        const image = entering ? entry : useTo ? to : from;
         const sample = (j * cols + clamp(i - shift, 0, cols - 1)) * 4;
         let value = clamp((1 - image[sample] / 255 - .16) / .42, 0, 1);
         if (value < .13) continue;
-        if (mix > .001 && mix < .999) {
-          const edge = Math.abs(seed - mix);
-          if (edge < .12) {
-            value *= edge / .12;
-            if (hash(i + tick, j) <= .4) value *= .3;
-          }
-        }
+        if (!entering) value *= lerp(dissolveOpacity(seed, mix, i, j, tick), 1, entryMix);
+        if (entry && !baseIsC) value *= dissolveOpacity(seed, entryMix, i, j, tick);
         value *= coverage * (.86 + .14 * Math.sin(t * 3.2 + seed * 40));
         const level = value >= .87 ? 1 : value >= .65 ? .78 : value >= .39 ? .52 : value >= .13 ? .38 : 0;
         if (!level) continue;
@@ -371,7 +402,7 @@ export function mountDotHands(canvas: HTMLCanvasElement, reduced: MediaQueryList
     canvas.height = Math.round(height * dpr);
     context.setTransform(dpr, 0, 0, dpr, 0, 0);
     context.fillStyle = '#0d0d0d';
-    for (const field of [fieldFrom, fieldTo]) {
+    for (const field of [fieldFrom, fieldTo, fieldEntry]) {
       field.canvas.width = grid.cols;
       field.canvas.height = grid.rows;
       field.imageSmoothingQuality = 'high';
@@ -381,19 +412,30 @@ export function mountDotHands(canvas: HTMLCanvasElement, reduced: MediaQueryList
 
   function clearForcedPose() {
     window.clearTimeout(releaseTimer);
-    forcedUntil = undefined;
+    poseOverride = undefined;
+  }
+
+  function releaseDeadline(start: number, release: number) {
+    return start + (release + (reduced.matches ? 0 : poseBlendDuration)) * 1000;
   }
 
   function renderLive(now: number) {
     if (startedAt === undefined || manual) return;
     const seconds = (now - startedAt) / 1000;
-    if (forcedUntil !== undefined && now >= forcedUntil) {
+    if (poseOverride && now >= releaseDeadline(startedAt, poseOverride.release)) {
       // Rejoin at a settled A/B pair so neither hand jumps after leaving C together.
-      timelineOffset = timeline.nextSharedNormalTime(seconds + timelineOffset) - seconds;
+      timelineOffset = poseOverride.resumeTime - seconds;
       titleReleasedAt = seconds;
       clearForcedPose();
     }
     render(seconds);
+  }
+
+  function scheduleRelease(now: number) {
+    if (!poseOverride || startedAt === undefined) return;
+    const deadline = releaseDeadline(startedAt, poseOverride.release);
+    window.clearTimeout(releaseTimer);
+    releaseTimer = window.setTimeout(() => renderLive(Math.max(deadline, performance.now())), Math.max(0, deadline - now));
   }
 
   const triggerPoseC = () => {
@@ -404,11 +446,19 @@ export function mountDotHands(canvas: HTMLCanvasElement, reduced: MediaQueryList
       timelineOffset = 0;
       manual = false;
     }
-    clearForcedPose();
+    const seconds = (now - startedAt) / 1000;
     titleReleasedAt = undefined;
-    const deadline = now + poseCHold;
-    forcedUntil = deadline;
-    releaseTimer = window.setTimeout(() => renderLive(Math.max(deadline, performance.now())), poseCHold);
+    if (!poseOverride || seconds >= poseOverride.release) {
+      const settledInC = lastFrames.every(frame => frame.from === 'C' && frame.to === 'C');
+      const settled = seconds + (reduced.matches || settledInC ? 0 : poseBlendDuration);
+      poseOverride = {
+        from: lastFrames, start: seconds, settled, release: 0, resumeTime: 0,
+        titleFrom: titleLift ? appliedLift / titleLift : 0,
+      };
+    }
+    poseOverride.release = Math.max(seconds, poseOverride.settled) + poseCHold;
+    poseOverride.resumeTime = timeline.nextSharedNormalTime(poseOverride.release + poseBlendDuration + timelineOffset);
+    scheduleRelease(now);
     renderLive(now);
   };
 
@@ -422,8 +472,10 @@ export function mountDotHands(canvas: HTMLCanvasElement, reduced: MediaQueryList
   };
   const updateMotion = () => {
     if (manual) return;
-    if (forcedUntil !== undefined) {
-      renderLive(performance.now());
+    if (poseOverride) {
+      const now = performance.now();
+      renderLive(now);
+      scheduleRelease(now);
       return;
     }
     timelineOffset = 0;
@@ -500,8 +552,7 @@ export function mountDotHands(canvas: HTMLCanvasElement, reduced: MediaQueryList
     artworkReady,
     ready,
     update() {
-      const now = performance.now();
-      if (!reduced.matches || (forcedUntil !== undefined && now >= forcedUntil)) renderLive(now);
+      if (!reduced.matches) renderLive(performance.now());
     },
     dispose() {
       observer.disconnect();
