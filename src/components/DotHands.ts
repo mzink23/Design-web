@@ -8,6 +8,9 @@ type TitleBounds = { left: number; right: number; top: number; bottom: number };
 
 const titleLead = .44;
 const titleReturn = .48;
+const poseCHold = 10_000;
+const cFrame = { from: 'C', to: 'C', mix: 0 } as const;
+const cPair = [cFrame, cFrame] as const;
 
 const source = 'https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20261030_025250_100df7b8-31fd-4614-aa4a-c1b7d5b6b273.png&w=1600&q=85';
 const sourceRects = [
@@ -216,6 +219,7 @@ export function mountDotHands(canvas: HTMLCanvasElement, reduced: MediaQueryList
   const copy = home?.querySelector<HTMLElement>('.hands-copy');
   const titleLines = copy?.querySelectorAll<HTMLElement>('h1 span');
   const nav = home?.querySelector<HTMLElement>('.hands-nav');
+  const poseTrigger = home?.querySelector<HTMLButtonElement>('.hands-pose-trigger');
   let title: TitleBounds[] = [];
   let titleLift = 0;
   let appliedLift = 0;
@@ -226,6 +230,10 @@ export function mountDotHands(canvas: HTMLCanvasElement, reduced: MediaQueryList
   let startedAt: number | undefined;
   let lastTime = 0;
   let manual = false;
+  let timelineOffset = 0;
+  let forcedUntil: number | undefined;
+  let releaseTimer: number | undefined;
+  let titleReleasedAt: number | undefined;
 
   function measureTitle(box: DOMRect, layout: Grid) {
     title = [];
@@ -263,13 +271,17 @@ export function mountDotHands(canvas: HTMLCanvasElement, reduced: MediaQueryList
   function updateTitle(seconds: number) {
     if (!copy || !cProfiles) return;
     const lead = reduced.matches ? 0 : titleLead;
-    const episode = timeline.episodeAt(seconds + lead);
-    let lift = 0;
+    const forced = forcedUntil !== undefined;
+    const episode = forced ? undefined : timeline.episodeAt(seconds + lead);
+    let lift = forced ? titleLift : 0;
     if (episode && titleLift) {
       lift = titleLift * (reduced.matches
         ? Number(seconds >= episode.start && seconds < episode.end)
         : titleSpring(seconds - (episode.start - lead), lead) *
           (1 - titleSpring(seconds - episode.end, titleReturn)));
+    }
+    if (!reduced.matches && titleReleasedAt !== undefined) {
+      lift = Math.max(lift, titleLift * (1 - titleSpring(lastTime - titleReleasedAt, titleReturn)));
     }
     if (lift !== appliedLift) {
       copy.style.translate = lift ? `0 ${-lift}px` : '';
@@ -283,8 +295,9 @@ export function mountDotHands(canvas: HTMLCanvasElement, reduced: MediaQueryList
     const t = ((lastTime % duration) + duration) % duration;
     const { width, height, step, rowStep, cols, rows, seeds, fades } = grid;
     const angle = 2 * Math.PI * t / duration;
-    const [left, right] = (cTiles ? timeline : fallbackTimeline)(lastTime);
-    updateTitle(lastTime);
+    const poseTime = lastTime + (manual ? 0 : timelineOffset);
+    const [left, right] = forcedUntil !== undefined ? cPair : (cTiles ? timeline : fallbackTimeline)(poseTime);
+    updateTitle(poseTime);
     const tiles = { ...abTiles, C: cTiles ?? abTiles.A };
     const normal = [handTransform(grid, angle, true), handTransform(grid, angle, false)] as const;
     const upright = [
@@ -366,19 +379,61 @@ export function mountDotHands(canvas: HTMLCanvasElement, reduced: MediaQueryList
     render(lastTime);
   }
 
+  function clearForcedPose() {
+    window.clearTimeout(releaseTimer);
+    forcedUntil = undefined;
+  }
+
+  function renderLive(now: number) {
+    if (startedAt === undefined || manual) return;
+    const seconds = (now - startedAt) / 1000;
+    if (forcedUntil !== undefined && now >= forcedUntil) {
+      // Rejoin at a settled A/B pair so neither hand jumps after leaving C together.
+      timelineOffset = timeline.nextSharedNormalTime(seconds + timelineOffset) - seconds;
+      titleReleasedAt = seconds;
+      clearForcedPose();
+    }
+    render(seconds);
+  }
+
+  const triggerPoseC = () => {
+    if (!abTiles || !cTiles || startedAt === undefined) return;
+    const now = performance.now();
+    if (manual) {
+      startedAt = now - lastTime * 1000;
+      timelineOffset = 0;
+      manual = false;
+    }
+    clearForcedPose();
+    titleReleasedAt = undefined;
+    const deadline = now + poseCHold;
+    forcedUntil = deadline;
+    releaseTimer = window.setTimeout(() => renderLive(Math.max(deadline, performance.now())), poseCHold);
+    renderLive(now);
+  };
+
   const renderAt = (seconds: number) => {
     if (!Number.isFinite(seconds)) return;
+    clearForcedPose();
+    titleReleasedAt = undefined;
     manual = true;
     lastTime = seconds;
     render(seconds);
   };
   const updateMotion = () => {
     if (manual) return;
+    if (forcedUntil !== undefined) {
+      renderLive(performance.now());
+      return;
+    }
+    timelineOffset = 0;
+    titleReleasedAt = undefined;
     if (startedAt !== undefined) startedAt = performance.now();
     render(0);
   };
 
   recorder.__render = renderAt;
+  poseTrigger?.addEventListener('click', triggerPoseC);
   const observer = new ResizeObserver(resize);
   observer.observe(canvas);
   if (copy) observer.observe(copy);
@@ -400,6 +455,7 @@ export function mountDotHands(canvas: HTMLCanvasElement, reduced: MediaQueryList
   function startWhenReady() {
     if (!abTiles) return;
     if (cSettled && startedAt === undefined) startedAt = performance.now();
+    if (poseTrigger) poseTrigger.disabled = !cTiles;
     render(lastTime);
     if (cSettled) finishReady();
   }
@@ -444,13 +500,16 @@ export function mountDotHands(canvas: HTMLCanvasElement, reduced: MediaQueryList
     artworkReady,
     ready,
     update() {
-      if (startedAt !== undefined && !manual && !reduced.matches) render((performance.now() - startedAt) / 1000);
+      const now = performance.now();
+      if (!reduced.matches || (forcedUntil !== undefined && now >= forcedUntil)) renderLive(now);
     },
     dispose() {
       observer.disconnect();
       document.fonts.removeEventListener('loadingdone', resize);
       window.removeEventListener('resize', resize);
       reduced.removeEventListener('change', updateMotion);
+      poseTrigger?.removeEventListener('click', triggerPoseC);
+      clearForcedPose();
       copy?.style.removeProperty('translate');
       sheet.onload = null;
       sheet.onerror = null;

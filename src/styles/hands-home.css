@@ -51,6 +51,18 @@ html[data-hands-home] { background: var(--light-paper); }
 }
 .hands-copy h1 span { display: block; }
 .hands-copy h1 span:first-child { color: #9a9a9a; }
+.hands-pose-trigger {
+  position: absolute;
+  left: max(20px, env(safe-area-inset-left));
+  bottom: max(8px, env(safe-area-inset-bottom));
+  z-index: 3;
+  min-height: 44px;
+  padding: 0;
+  color: var(--home-nav-ink);
+  font-family: var(--home-nav-font);
+  touch-action: manipulation;
+}
+.hands-pose-trigger:disabled { cursor: default; opacity: .45; }
 @media (max-width: 760px) {
   .hands-nav { height: 108px; }
   .hands-copy { top: 20%; }

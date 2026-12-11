@@ -6,8 +6,12 @@ html:not([data-shared-nav]) #app > .home-nav_component,
 [data-shared-nav] #app > .site-header { display: none; }
 [data-light-inner] #main { padding-top: var(--home-nav-height); }
 
-:is(.home-nav_component, .home-nav-drawer) {
+:root {
   --home-nav-ink: #161616;
+  --home-nav-font: Figtree, Arial, sans-serif;
+}
+
+:is(.home-nav_component, .home-nav-drawer) {
   --home-nav-paper: var(--light-paper);
   --home-nav-motion: cubic-bezier(.2, .8, .2, 1);
   --home-nav-tone-duration: .22s;
@@ -16,7 +20,7 @@ html:not([data-shared-nav]) #app > .home-nav_component,
   color-scheme: light;
   color: var(--home-nav-ink);
   background-color: var(--home-nav-paper);
-  font-family: Figtree, Arial, sans-serif;
+  font-family: var(--home-nav-font);
   transition: background-color var(--home-nav-tone-duration) linear,
     color var(--home-nav-tone-duration) steps(2, jump-none), box-shadow .22s,
     -webkit-backdrop-filter .45s, backdrop-filter .45s;
@@ -96,13 +100,14 @@ html:not([data-shared-nav]) #app > .home-nav_component,
 
 .home-nav_component > .home-nav-cta { justify-self: end; }
 
-.home-nav-link {
+.home-nav-link, .hands-pose-trigger {
   font-size: 18px;
   font-weight: 600;
   line-height: 22px;
   white-space: nowrap;
-  transition: opacity .3s;
 }
+
+.home-nav-link { transition: opacity .3s; }
 
 .home-nav-links:not(:has(.home-nav-link:hover)):has(.home-nav-link:focus-visible) .home-nav-link:not(:focus-visible) {
   opacity: .4;

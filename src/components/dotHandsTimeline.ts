@@ -113,5 +113,15 @@ export function createPoseTimeline(hash: (a: number, b: number) => number,
     episodeAt(seconds: number) {
       return events[eventAt(seconds)]?.episode;
     },
+    nextSharedNormalTime(seconds: number) {
+      let time = seconds;
+      for (;;) {
+        const [left, right] = framesAt(time);
+        if (left.to !== 'C' && left.from === left.to && right.from === left.to && right.to === left.to) return time;
+        const index = eventAt(time);
+        const current = events[index];
+        time = current && current.end > time ? current.end : events[index + 1].end;
+      }
+    },
   });
 }

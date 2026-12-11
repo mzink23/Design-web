@@ -7,6 +7,7 @@ export function HomePage() {
     <div class="hands-copy">
       <h1 id="hero-title" lang="zh-CN"><span>欢迎来到</span> <span>我的设计空间</span></h1>
     </div>
+    <button class="hands-pose-trigger" type="button" lang="zh-CN" disabled>？！以下犯上！？</button>
   </section>
   ${AboutIndexSection()}`;
 }
