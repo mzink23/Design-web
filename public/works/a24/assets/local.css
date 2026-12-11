@@ -1,3 +1,8 @@
+/* Match the portfolio's --light-paper across the iframe boundary. */
+:root { --_theme---background: #f7f7f5; }
+
+body:has([data-disc-gallery]) .grain { display: none; }
+
 .a24-back-link {
   position: fixed;
   right: max(.625rem, env(safe-area-inset-right));
