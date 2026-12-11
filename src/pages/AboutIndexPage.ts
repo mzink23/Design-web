@@ -32,7 +32,8 @@ function workSlots() {
 }
 
 export function AboutIndexSection() {
-  return `<article class="about-index" data-nav-dark-start lang="zh-CN" aria-labelledby="about-title">
+  return `<article class="about-index" lang="zh-CN" aria-labelledby="about-title">
+    <div class="about-scan about-scan--entry" data-nav-dark-start aria-hidden="true"><canvas hidden></canvas></div>
     <section class="about-hero about-shell" id="about-start" aria-labelledby="about-title">
       <div class="about-hero-grid about-grid">
         <h2 id="about-title" lang="en">INDEX</h2>

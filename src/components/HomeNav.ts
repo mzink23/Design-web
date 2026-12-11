@@ -53,7 +53,10 @@ export function setupHomeNav(root: HTMLElement) {
   const updateScroll = () => {
     header.toggleAttribute('data-scrolled', (showcaseScrollY ?? window.scrollY) > 32);
     const middle = header.offsetHeight / 2;
-    if (!darkStart || darkStart.getBoundingClientRect().top > middle) {
+    const entry = darkStart?.getBoundingClientRect();
+    // A single tone for the whole header as it passes the interleaved section edge.
+    const darkBoundary = entry && entry.top + entry.height * (darkStart?.hasAttribute('data-webgl') ? 0.36 : 0.5);
+    if (darkBoundary === undefined || middle < darkBoundary) {
       root.removeAttribute('data-nav-surface');
       return;
     }
@@ -111,6 +114,7 @@ export function setupHomeNav(root: HTMLElement) {
     }
     darkStart = root.querySelector('[data-nav-dark-start]');
     paperStart = root.querySelector('[data-nav-paper-start]');
+    if (darkStart) observeScan.observe(darkStart, { attributeFilter: ['data-webgl'] });
     if (paperStart) {
       observeScan.observe(paperStart, { attributeFilter: ['data-webgl', 'data-nav-revealed'] });
     }

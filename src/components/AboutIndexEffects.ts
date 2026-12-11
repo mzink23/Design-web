@@ -4,7 +4,7 @@ import scanShader from '../webgl/shaders/about-scan.frag.glsl?raw';
 
 gsap.registerPlugin(ScrollTrigger);
 
-function setupScan(canvas: HTMLCanvasElement) {
+function setupScan(canvas: HTMLCanvasElement, entry: boolean) {
   const gl = canvas.getContext('webgl', { alpha: true, antialias: false, premultipliedAlpha: false, preserveDrawingBuffer: true });
   if (!gl) return;
 
@@ -36,7 +36,10 @@ function setupScan(canvas: HTMLCanvasElement) {
   const ratio = gl.getUniformLocation(program, 'psr');
   const resolution = gl.getUniformLocation(program, 'rs');
   gl.uniform1f(gl.getUniformLocation(program, 'gs'), 12);
-  gl.uniform3f(gl.getUniformLocation(program, 'col'), 8 / 255, 8 / 255, 9 / 255);
+  gl.uniform1i(gl.getUniformLocation(program, 'entry'), Number(entry));
+  const color = getComputedStyle(canvas).getPropertyValue(entry ? '--light-paper' : '--index-dark');
+  const rgb = Number.parseInt(color.trim().slice(1), 16);
+  gl.uniform3f(gl.getUniformLocation(program, 'col'), (rgb >> 16) / 255, ((rgb >> 8) & 255) / 255, (rgb & 255) / 255);
 
   return {
     resize() {
@@ -60,6 +63,7 @@ function setupScan(canvas: HTMLCanvasElement) {
 
 function mountScan(scanner: HTMLElement, reduced: MediaQueryList) {
   const canvas = scanner.querySelector('canvas')!;
+  const entry = scanner.classList.contains('about-scan--entry');
   let nearby = false;
   let surface: ReturnType<typeof setupScan>;
   let trigger: ScrollTrigger | undefined;
@@ -80,12 +84,12 @@ function mountScan(scanner: HTMLElement, reduced: MediaQueryList) {
   const update = () => {
     stop();
     if (!nearby || reduced.matches) return;
-    surface = setupScan(canvas);
+    surface = setupScan(canvas, entry);
     if (!surface) return;
     const paint = ({ progress }: ScrollTrigger) => {
       surface?.draw(progress);
-      // At 0.85 the shader has cleared even the last dark band.
-      scanner.toggleAttribute('data-nav-revealed', progress >= 0.85);
+      // The footer shader clears its last dark band at 0.85.
+      if (!entry) scanner.toggleAttribute('data-nav-revealed', progress >= 0.85);
     };
     canvas.hidden = false;
     scanner.setAttribute('data-webgl', '');
@@ -93,7 +97,7 @@ function mountScan(scanner: HTMLElement, reduced: MediaQueryList) {
     trigger = ScrollTrigger.create({
       trigger: scanner,
       start: 'top 94%',
-      end: 'clamp(bottom 53%)',
+      end: entry ? 'top 5%' : 'clamp(bottom 53%)',
       onUpdate: paint,
       onRefresh: paint,
     });
@@ -125,7 +129,7 @@ function mountScan(scanner: HTMLElement, reduced: MediaQueryList) {
 }
 
 export function mountAboutIndex(root: HTMLElement, reduced: MediaQueryList) {
-  const stopScan = mountScan(root.querySelector<HTMLElement>('.about-scan')!, reduced);
+  const stopScans = Array.from(root.querySelectorAll<HTMLElement>('.about-scan'), scanner => mountScan(scanner, reduced));
   const button = root.querySelector<HTMLButtonElement>('[data-index-email]')!;
   const email = button.dataset.indexEmail!;
   const status = root.querySelector<HTMLElement>('.about-copy-status')!;
@@ -169,6 +173,6 @@ export function mountAboutIndex(root: HTMLElement, reduced: MediaQueryList) {
   return () => {
     listeners.abort();
     clearTimeout(timer);
-    stopScan();
+    stopScans.forEach(stop => stop());
   };
 }

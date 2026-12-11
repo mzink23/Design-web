@@ -6,6 +6,7 @@
 [data-nav-surface^="index-"] > .skip { z-index: 901; background: var(--index-paper); color: var(--index-dark); }
 
 .about-index {
+  position: relative;
   --grid-gap: 20px;
   --index-rule: rgb(232 232 242 / .21);
   --index-secondary: #2c2c2f;
@@ -95,6 +96,16 @@
 }
 .about-scan[data-webgl] { background: var(--index-paper); }
 .about-scan canvas { display: block; width: 100%; height: 100%; }
+.about-scan canvas[hidden] { display: none; }
+
+.about-scan--entry {
+  position: absolute;
+  inset: 0 0 auto;
+  height: clamp(150px, 22vw, 300px);
+  pointer-events: none;
+  background: linear-gradient(var(--light-paper), var(--index-dark));
+}
+.about-scan--entry[data-webgl] { background: var(--index-dark); }
 
 .about-contact { background: var(--index-paper); color: var(--index-dark); padding-block: clamp(22px, 4vw, 54px) var(--index-inset); }
 .about-contact-index { grid-column: span 4; min-height: 420px; position: relative; display: grid; align-items: center; padding: clamp(12px, 2vw, 28px); }
