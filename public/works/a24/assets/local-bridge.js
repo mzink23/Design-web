@@ -195,7 +195,22 @@
 
   document.addEventListener('DOMContentLoaded', () => {
     const root = document.documentElement;
-    if (initial.searchParams.get('loading') === 'sharing' && root.hasAttribute('data-preload')) {
+    const isSharing = initial.searchParams.get('loading') === 'sharing';
+    const navList = isSharing && document.querySelector('.nav-center__list');
+    if (navList) {
+      const translateStatus = () => {
+        const label = navList.querySelector('.nav-loading .nav-link__label');
+        if (label?.textContent === 'Projecting') {
+          label.textContent = '稍安勿躁';
+          label.lang = 'zh-CN';
+        } else if (label?.lang === 'zh-CN' && label.textContent !== '稍安勿躁') {
+          label.removeAttribute('lang');
+        }
+      };
+      new MutationObserver(translateStatus).observe(navList, { childList: true, subtree: true });
+      translateStatus();
+    }
+    if (isSharing && root.hasAttribute('data-preload')) {
       const attachReel = () => {
         const count = document.querySelector('[data-preloader] .preloader__count');
         if (count && window.gsap) mountSharingReel(count, window.gsap);
