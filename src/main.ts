@@ -97,7 +97,7 @@ function readPageSurface() {
     : getComputedStyle(root).getPropertyValue('--ink').trim();
 }
 
-new Router(page, [canvasRoot, footer], reduced, readPageSurface, (path, y, focus) => {
+new Router(page, [canvasRoot, footer], reduced, readPageSurface, (path, y, focus, revealed) => {
   const normalized = path.replace(/\/+$/, '') || '/';
   const view = Object.hasOwn(pages, normalized) ? pages[normalized] : {
     title: 'Page unavailable',
@@ -154,7 +154,8 @@ new Router(page, [canvasRoot, footer], reduced, readPageSurface, (path, y, focus
   const lanyard = page.querySelector<HTMLElement>('[data-profile-lanyard]');
   let stopLanyard: (() => void) | undefined;
   if (lanyard) {
-    void import('./components/ProfileLanyard').then(({ mountProfileLanyard }) => {
+    // Show the existing card face while the shader-heavy 3D setup waits for the dot reveal.
+    void Promise.all([import('./components/ProfileLanyard'), revealed]).then(([{ mountProfileLanyard }]) => {
       if (lanyard.isConnected) stopLanyard = mountProfileLanyard(lanyard);
     }).catch(console.error);
   }

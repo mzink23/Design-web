@@ -1,9 +1,12 @@
+import { dissolveNavigation, type NavOrigin } from './NavDissolve';
+
 type Route = { path: string; key: string; push: boolean };
 const easeOut = 'cubic-bezier(.22, 1, .36, 1)';
 
 export class Router {
   private current = this.location(false);
   private pending?: Route;
+  private stopDissolve?: () => void;
   private motion: Animation[] = [];
   private phase: 'idle' | 'leaving' | 'entering' = 'idle';
   private readonly positions = new Map<string, number>();
@@ -16,7 +19,7 @@ export class Router {
     auxiliaryLayers: HTMLElement[],
     private readonly reduced: MediaQueryList,
     private readonly readSurface: () => string,
-    private readonly render: (path: string, y: number, focus: boolean) => void,
+    private readonly render: (path: string, y: number, focus: boolean, revealed?: Promise<void>) => void,
   ) {
     this.layers = [page, ...auxiliaryLayers];
     history.scrollRestoration = 'manual';
@@ -25,7 +28,7 @@ export class Router {
     window.addEventListener('popstate', () => this.enqueue(this.location(false), true));
     document.addEventListener('click', this.onClick);
     reduced.addEventListener('change', () => {
-      if (reduced.matches && this.phase !== 'idle') this.finish();
+      if (reduced.matches && (this.stopDissolve || this.phase !== 'idle')) this.finish();
     });
     this.render(this.current.path, window.scrollY, false);
   }
@@ -42,14 +45,30 @@ export class Router {
     const url = new URL(anchor.href);
     if (url.origin !== location.origin) return;
     event.preventDefault();
-    this.enqueue(this.location(true, url.pathname), event.detail === 0);
+    const route = this.location(true, url.pathname);
+    // Scope the effect by the control that initiated the route, not the destination URL.
+    if (!anchor.closest('.home-nav_component, .home-nav-drawer, .site-header')) {
+      this.enqueue(route, event.detail === 0);
+      return;
+    }
+    const bounds = anchor.getBoundingClientRect();
+    const origin = event.detail ? { x: event.clientX, y: event.clientY } : {
+      x: bounds.width ? bounds.left + bounds.width / 2 : innerWidth / 2,
+      y: bounds.top + bounds.height / 2,
+    };
+    this.enqueue(route, false, origin);
   };
 
   private save() {
     this.positions.set(this.current.key, window.scrollY);
   }
 
-  private enqueue(route: Route, instant: boolean) {
+  private enqueue(route: Route, instant: boolean, origin?: NavOrigin) {
+    if (this.stopDissolve) {
+      if (route.push && route.path === (this.pending ?? this.current).path) return;
+      this.stopDissolve();
+      this.pending = undefined;
+    }
     if (route.push && route.path === this.current.path) {
       if (this.phase !== 'leaving') return;
       this.pending = undefined;
@@ -62,6 +81,13 @@ export class Router {
     this.pending = route;
     if (instant || this.reduced.matches) {
       this.finish();
+      return;
+    }
+    if (origin) {
+      this.resetMotion();
+      this.stopDissolve = dissolveNavigation(origin, revealed => this.commit(revealed), () => {
+        this.stopDissolve = undefined;
+      });
       return;
     }
     if (this.phase === 'leaving') return;
@@ -114,21 +140,26 @@ export class Router {
     this.motion = [];
   }
 
-  private commit() {
+  private commit(revealed?: Promise<void>) {
     const route = this.pending;
     this.pending = undefined;
     if (!route) return;
     if (route.push) history.pushState({ key: route.key }, '', route.path);
     else if (history.state?.key !== route.key) history.replaceState({ key: route.key }, '');
     this.current = route;
-    this.render(route.path, this.positions.get(route.key) ?? 0, true);
+    this.render(route.path, this.positions.get(route.key) ?? 0, true, revealed);
   }
 
-  private finish() {
+  private resetMotion() {
     this.cancelMotion();
-    this.commit();
     this.page.style.removeProperty('transform');
     this.root.style.removeProperty('background-color');
     this.phase = 'idle';
+  }
+
+  private finish() {
+    this.stopDissolve?.();
+    this.commit();
+    this.resetMotion();
   }
 }

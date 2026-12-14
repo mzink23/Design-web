@@ -1,0 +1,36 @@
+.nav-dissolve {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 999;
+  fill: #151516;
+  pointer-events: none;
+  view-transition-name: nav-dots;
+}
+
+:root[data-nav-dissolve] { view-transition-name: none; }
+
+:root[data-nav-dissolve]::view-transition,
+:root[data-nav-dissolve]::view-transition-group(*) {
+  pointer-events: none;
+}
+
+:root[data-nav-dissolve]::view-transition-group(*),
+:root[data-nav-dissolve]::view-transition-new(*) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+:root[data-nav-dissolve]::view-transition-group(nav-dots) { z-index: 1; }
+
+:root[data-nav-dissolve]::view-transition-old(root) {
+  mix-blend-mode: normal;
+  mask-image: url(#nav-dissolve-reveal);
+  animation: nav-dissolve-tail var(--nav-dissolve-time) linear both;
+}
+
+@keyframes nav-dissolve-tail {
+  0%, 90% { opacity: 1; }
+  100% { opacity: 0; }
+}
