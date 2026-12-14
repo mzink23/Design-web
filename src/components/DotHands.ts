@@ -1,4 +1,5 @@
 import { createPoseTimeline, duration, poseBlendDuration, type HandPair, type Pose, type PoseFrame } from './dotHandsTimeline';
+import { createHandTitle } from './HandTitle';
 
 type SourceRect = readonly [number, number, number, number];
 type TilePair = HandPair<HTMLCanvasElement>;
@@ -14,7 +15,7 @@ type PoseOverride = {
   titleFrom: number;
 };
 
-const titleLead = .44;
+const titleRise = .44;
 const titleReturn = .48;
 const poseCHold = 10;
 const cFrame = { from: 'C', to: 'C', mix: 0 } as const;
@@ -48,15 +49,10 @@ function dissolveOpacity(seed: number, mix: number, column: number, row: number,
   return (edge / .12) * (hash(column + tick, row) <= .4 ? .3 : 1);
 }
 
-function titleSpring(elapsed: number, travelTime: number) {
-  if (elapsed <= 0) return 0;
-  if (elapsed >= travelTime) return 1;
-
-  const progress = elapsed / travelTime;
-  const response = 7 * progress;
-  const remaining = (1 + response) * Math.exp(-response);
-  // Sample a critically damped spring on the gesture clock and settle exactly at the deadline.
-  return 1 - remaining * (1 - smooth(.8, 1, progress));
+function titleSpring(progress: number) {
+  // Normalize the damped travel so the last frame still moves as the last glyph resolves.
+  const response = 4 * progress;
+  return (1 - (1 + response) * Math.exp(-response)) / (1 - 5 * Math.exp(-4));
 }
 
 function makeTile(image: HTMLImageElement, [x, y, width, height]: SourceRect) {
@@ -231,7 +227,8 @@ export function mountDotHands(canvas: HTMLCanvasElement, reduced: MediaQueryList
   const fallbackTimeline = createPoseTimeline(() => 1, smooth);
   const home = canvas.closest('.hands-home');
   const copy = home?.querySelector<HTMLElement>('.hands-copy');
-  const titleLines = copy?.querySelectorAll<HTMLElement>('h1 span');
+  const heading = copy?.querySelector('h1');
+  const headline = heading && createHandTitle(heading);
   const nav = home?.querySelector<HTMLElement>('.hands-nav');
   const poseTrigger = home?.querySelector<HTMLButtonElement>('.hands-pose-trigger');
   let title: TitleBounds[] = [];
@@ -253,17 +250,13 @@ export function mountDotHands(canvas: HTMLCanvasElement, reduced: MediaQueryList
   function measureTitle(box: DOMRect, layout: Grid) {
     title = [];
     titleLift = 0;
-    if (!titleLines || !cTiles || !cProfiles) return;
+    if (!copy || !headline || !cTiles || !cProfiles) return;
 
-    const range = document.createRange();
-    for (const line of titleLines) {
-      range.selectNodeContents(line);
-      for (const rect of range.getClientRects()) {
-        title.push({
-          left: rect.left - box.left, right: rect.right - box.left,
-          top: rect.top - box.top + appliedLift, bottom: rect.bottom - box.top + appliedLift,
-        });
-      }
+    for (const rect of headline.measure()) {
+      title.push({
+        left: rect.left - box.left, right: rect.right - box.left,
+        top: rect.top - box.top + appliedLift, bottom: rect.bottom - box.top + appliedLift,
+      });
     }
     if (!title.length) return;
     const navBottom = nav ? nav.getBoundingClientRect().bottom - box.top : 0;
@@ -280,24 +273,27 @@ export function mountDotHands(canvas: HTMLCanvasElement, reduced: MediaQueryList
         }
       }
     }
-    titleLift = Math.min(liftLimit, titleLift);
+    // Even on portrait screens where the hands need no clearance, lift by half a line.
+    titleLift = Math.min(liftLimit, Math.max(titleLift, copy.offsetHeight / 4));
   }
 
   function updateTitle(seconds: number) {
-    if (!copy || !cProfiles) return;
-    const lead = reduced.matches ? 0 : titleLead;
-    const episode = poseOverride ? undefined : timeline.episodeAt(seconds + lead);
-    let lift = poseOverride ? titleLift * lerp(poseOverride.titleFrom, 1, reduced.matches
-      ? 1 : titleSpring(lastTime - poseOverride.start, titleLead)) : 0;
-    if (episode && titleLift) {
-      lift = titleLift * (reduced.matches
-        ? Number(seconds >= episode.start && seconds < episode.end)
-        : titleSpring(seconds - (episode.start - lead), lead) *
-          (1 - titleSpring(seconds - episode.end, titleReturn)));
+    if (!copy || !headline || !cProfiles) return;
+    const episode = poseOverride ? undefined : timeline.episodeAt(seconds);
+    let progress = 0;
+    if (poseOverride) {
+      progress = reduced.matches ? 1 : poseOverride.titleFrom + (lastTime - poseOverride.start) / titleRise;
+    } else if (episode) {
+      progress = reduced.matches ? Number(seconds < episode.end)
+        : Math.min((seconds - episode.start) / titleRise, 1 - (seconds - episode.end) / titleReturn);
     }
     if (!reduced.matches && titleReleasedAt !== undefined) {
-      lift = Math.max(lift, titleLift * (1 - titleSpring(lastTime - titleReleasedAt, titleReturn)));
+      progress = Math.max(progress, 1 - (lastTime - titleReleasedAt) / titleReturn);
     }
+    // Use one clock for the translation, fold and glyph changes, including reversals.
+    progress = clamp(Math.round(progress * 1e6) / 1e6, 0, 1);
+    const lift = titleLift * titleSpring(progress);
+    headline.paint(progress);
     if (lift !== appliedLift) {
       copy.style.translate = lift ? `0 ${-lift}px` : '';
       appliedLift = lift;
@@ -453,7 +449,7 @@ export function mountDotHands(canvas: HTMLCanvasElement, reduced: MediaQueryList
       const settled = seconds + (reduced.matches || settledInC ? 0 : poseBlendDuration);
       poseOverride = {
         from: lastFrames, start: seconds, settled, release: 0, resumeTime: 0,
-        titleFrom: titleLift ? appliedLift / titleLift : 0,
+        titleFrom: headline?.progress ?? 0,
       };
     }
     poseOverride.release = Math.max(seconds, poseOverride.settled) + poseCHold;

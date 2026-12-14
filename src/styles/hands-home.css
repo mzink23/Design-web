@@ -1,4 +1,4 @@
-/* The local subset contains the ten glyphs used in the home title. */
+/* Both title states and the full-width scramble glyphs use the same local Heavy face. */
 @font-face {
   font-family: "Fieldwork Hero";
   src: url("/fonts/fieldwork-hero-heavy.woff2") format("woff2");
@@ -49,8 +49,15 @@ html[data-hands-home] { background: var(--light-paper); }
   letter-spacing: -.035em;
   line-height: 1.04;
 }
-.hands-copy h1 span { display: block; }
-.hands-copy h1 span:first-child { color: #9a9a9a; }
+.hands-copy h1 span { display: block; height: 1lh; white-space: nowrap; }
+.hands-copy h1 span:first-child { color: #9a9a9a; transform-origin: center bottom; }
+.hands-copy h1 span:last-child { transform-origin: center top; }
+.hands-copy h1[data-reply] { color: #000; }
+.hands-copy h1[data-reply] span:first-child {
+  color: inherit;
+  translate: 0 50%;
+  transform-origin: center;
+}
 .hands-pose-trigger {
   position: absolute;
   left: max(20px, env(safe-area-inset-left));
