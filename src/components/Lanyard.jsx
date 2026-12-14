@@ -467,6 +467,7 @@ const createSimulation = () => {
     impulses: new Float64Array(JOINTS),
     rest: 1,
     anchor: new THREE.Vector3(),
+    drop: null,
     body: {
       position: new THREE.Vector3(),
       previous: new THREE.Vector3(),
@@ -566,11 +567,18 @@ const solvePin = (body, grab, target) => {
   pushBody(body, r, normal.multiplyScalar(lambda));
 };
 
-const placeHanging = (sim, layout, angle = 0) => {
+const placeHanging = (sim, layout, angle = 0, drop = false) => {
   const { nodes, previous, velocities, body, anchor } = sim;
   const stepX = sim.rest * Math.sin(angle);
   const stepY = sim.rest * Math.cos(angle);
   nodes[0].copy(anchor);
+  sim.drop = null;
+  if (drop) {
+    // Start the whole assembly above the canvas, including the card's lower corners.
+    const lift = sim.rest * JOINTS + layout.hangY + layout.height / 2;
+    nodes[0].y += lift;
+    sim.drop = { lift, elapsed: 0, duration: 0.6 * Math.sqrt(lift / 2.9) };
+  }
   for (let i = 1; i <= JOINTS; i++) {
     nodes[i].copy(nodes[i - 1]);
     nodes[i].x += stepX;
@@ -622,6 +630,14 @@ const stepSimulation = (sim, dt, physics, time) => {
   const angularDrag = Math.exp(-physics.angularDrag * h);
 
   for (let s = 0; s < steps; s++) {
+    // Lower only the suspension point. Gravity, tension and damping move the card and clasp.
+    if (sim.drop) {
+      const drop = sim.drop;
+      drop.elapsed += h;
+      const t = Math.min(1, drop.elapsed / drop.duration);
+      nodes[0].y = sim.anchor.y + drop.lift * (1 - t) ** 2 * (1 + 2 * t);
+      if (t === 1) sim.drop = null;
+    }
     for (let i = 1; i < JOINTS; i++) {
       const v = velocities[i];
       v.y -= physics.gravity * h;
@@ -722,6 +738,7 @@ const Lanyard = ({
   breeze = 0.5,
   interactive = true,
   intro = true,
+  onUnavailable,
   className = '',
   style
 }) => {
@@ -750,7 +767,8 @@ const Lanyard = ({
     elasticity,
     breeze,
     interactive,
-    intro
+    intro,
+    onUnavailable
   };
 
   useEffect(() => {
@@ -761,17 +779,24 @@ const Lanyard = ({
     const container = containerRef.current;
     if (!container) return undefined;
 
+    const canvas = document.createElement('canvas');
+    const options = { antialias: true, alpha: true, powerPreference: 'high-performance' };
+    const context = canvas.getContext('webgl2', options);
+    if (!context) {
+      settingsRef.current.onUnavailable?.();
+      return undefined;
+    }
     let renderer;
     try {
-      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+      renderer = new THREE.WebGLRenderer({ canvas, context, ...options });
     } catch {
+      settingsRef.current.onUnavailable?.();
       return undefined;
     }
     renderer.setClearColor(0x000000, 0);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.NeutralToneMapping;
     renderer.toneMappingExposure = 1;
-    const canvas = renderer.domElement;
     canvas.className = 'lanyard-canvas';
     canvas.setAttribute('aria-hidden', 'true');
     container.appendChild(canvas);
@@ -878,6 +903,7 @@ const Lanyard = ({
     let visible = true;
     let alive = true;
     let placed = false;
+    let entryAngle = 0;
     let hovering = false;
     let press = null;
     let imageToken = 0;
@@ -963,11 +989,12 @@ const Lanyard = ({
       const framingKey = `${layoutKey}|${s.size}|${s.anchor}|${s.strapLength}|${view.width}|${view.height}`;
       if (framingKey !== applied.framingKey) {
         const sideClearance = frameView();
+        // Limit the first swing on narrow screens without constraining later drags.
+        const reach = sim.rest * JOINTS + layout.hangY + layout.height / 2;
+        const swingRoom = (sideClearance - layout.width / 2) * 0.85;
+        entryAngle = s.intro && !reducedMotion ? Math.asin(clamp(swingRoom / reach, 0, 1)) : 0;
         if (!placed) {
-          const reach = sim.rest * JOINTS + layout.hangY + layout.height / 2;
-          const swingRoom = (sideClearance - layout.width / 2) * 0.85;
-          const angle = s.intro && !reducedMotion ? Math.asin(clamp(swingRoom / reach, 0, 1)) : 0;
-          placeHanging(sim, layout, angle);
+          placeHanging(sim, layout, s.intro === 'drop' ? 0 : entryAngle);
           placed = true;
         } else if (layoutKey !== applied.layoutKey) {
           placeHanging(sim, layout);
@@ -1104,11 +1131,16 @@ const Lanyard = ({
     };
 
     const render = () => {
+      // Warm up the renderer while hidden. Begin the drop on the first textured frame.
+      const firstFrame = images.front && !canvas.hasAttribute('data-artwork-ready');
+      if (firstFrame && settingsRef.current.intro === 'drop' && !reducedMotion) {
+        placeHanging(sim, layout, Math.min(0.1, entryAngle), true);
+      }
       cardGroup.position.copy(sim.body.position);
       cardGroup.quaternion.copy(sim.body.quaternion);
       updateBand();
       renderer.render(scene, camera);
-      if (images.front && !canvas.hasAttribute('data-artwork-ready')) {
+      if (firstFrame) {
         canvas.setAttribute('data-artwork-ready', '');
       }
     };
@@ -1160,6 +1192,7 @@ const Lanyard = ({
 
     const start = () => {
       if (raf || !visible || !alive) return;
+      if (settingsRef.current.intro === 'drop' && !images.front) return;
       sim.calm = 0;
       last = performance.now();
       raf = requestAnimationFrame(tick);

@@ -73,9 +73,12 @@ function createWave(origin: NavOrigin) {
   return { layer, draw };
 }
 
-export function dissolveNavigation(origin: NavOrigin, commit: (revealed?: Promise<void>) => void, done: () => void) {
+export function dissolveNavigation(origin: NavOrigin, commit: (revealed: Promise<void>) => void, done: () => void) {
   const root = document.documentElement;
   const wave = createWave(origin);
+  // Both the snapshot and the live SVG path release the incoming page at cleanup.
+  let finishReveal: () => void;
+  const revealed = new Promise<void>(resolve => { finishReveal = resolve; });
   let transition: ViewTransition | undefined;
   let frame = 0;
   let stopped = false;
@@ -90,6 +93,7 @@ export function dissolveNavigation(origin: NavOrigin, commit: (revealed?: Promis
     root.style.removeProperty('--nav-dissolve-time');
     window.removeEventListener('resize', stop);
     done();
+    finishReveal();
   }
 
   function swap() {
@@ -97,7 +101,7 @@ export function dissolveNavigation(origin: NavOrigin, commit: (revealed?: Promis
     // Only capture the outgoing root. The new page and its navigation remain interactive.
     root.dataset.navDissolve = transition ? 'snapshot' : 'live';
     root.style.setProperty('--nav-dissolve-time', `${duration}ms`);
-    commit(transition?.finished);
+    commit(revealed);
     document.body.append(wave.layer);
     window.addEventListener('resize', stop);
   }

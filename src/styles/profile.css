@@ -15,15 +15,48 @@
 .profile-lanyard__stage { position: absolute; inset: 0; }
 .profile-lanyard .lanyard-canvas:not([data-artwork-ready]) { visibility: hidden; }
 
-.profile-lanyard__fallback {
+.profile-lanyard__placement {
   position: absolute;
   top: var(--card-top);
   left: max(min(27%, 302.4px), calc(var(--card-width) / 2 + 6%));
   height: var(--card-height);
   width: var(--card-width);
   transform: translateX(-50%);
-  border-radius: 6%;
   pointer-events: none;
 }
 
-.profile-lanyard:has(.lanyard-canvas[data-artwork-ready]) .profile-lanyard__fallback { visibility: hidden; }
+/* Only used when WebGL is unavailable. The empty measuring box never paints. */
+.profile-lanyard__placement:not(:empty) {
+  transform-origin: 50% calc(-1 * var(--card-top));
+  animation: profile-drop .96s both;
+}
+.profile-lanyard__placement img { border-radius: 6%; }
+.profile-lanyard__placement:not(:empty)::before,
+.profile-lanyard__placement:not(:empty)::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+}
+.profile-lanyard__placement:not(:empty)::before {
+  bottom: 100%;
+  width: 15%;
+  height: calc(var(--card-top) + 12%);
+  background: #202022;
+}
+.profile-lanyard__placement:not(:empty)::after {
+  top: -6%;
+  width: 20%;
+  height: 8%;
+  border-radius: 12%;
+  background: linear-gradient(110deg, #5b6068, #dedfe2 34%, #808389 78%, #bfc1c6);
+}
+@keyframes profile-drop {
+  0% { transform: translate(-50%, calc(-110% - var(--card-top))) rotate(5deg); animation-timing-function: ease-in-out; }
+  63% { transform: translate(-50%, 3%) rotate(1deg); }
+  81% { transform: translate(-50%, -1%) rotate(-2deg); }
+  100% { transform: translate(-50%, 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .profile-lanyard__placement:not(:empty) { animation: none; }
+}

@@ -19,7 +19,7 @@ import { CaseStudyPage } from './pages/CaseStudyPage';
 import { ContactPage, mountContact } from './pages/ContactPage';
 import { ExpectationsPage } from './pages/ExpectationsPage';
 import { HomePage } from './pages/HomePage';
-import { ProfilePage } from './pages/ProfilePage';
+import { ProfilePage, showProfileFallback } from './pages/ProfilePage';
 import { RecordWallPage } from './pages/RecordWallPage';
 import { StoriesPage } from './pages/StoriesPage';
 import { projects } from './pages/projects';
@@ -154,10 +154,17 @@ new Router(page, [canvasRoot, footer], reduced, readPageSurface, (path, y, focus
   const lanyard = page.querySelector<HTMLElement>('[data-profile-lanyard]');
   let stopLanyard: (() => void) | undefined;
   if (lanyard) {
-    // Show the existing card face while the shader-heavy 3D setup waits for the dot reveal.
-    void Promise.all([import('./components/ProfileLanyard'), revealed]).then(([{ mountProfileLanyard }]) => {
-      if (lanyard.isConnected) stopLanyard = mountProfileLanyard(lanyard);
-    }).catch(console.error);
+    // Fetch code and textures during navigation, but start the drop only on the revealed page.
+    const ready = revealed ?? (document.readyState === 'complete' ? undefined :
+      new Promise<void>(resolve => window.addEventListener('load', () => resolve(), { once: true })));
+    const fallback = () => showProfileFallback(lanyard);
+    void Promise.all([import('./components/ProfileLanyard'), ready]).then(([{ mountProfileLanyard }]) => {
+      if (lanyard.isConnected) stopLanyard = mountProfileLanyard(lanyard, fallback);
+    }).catch(async error => {
+      console.error(error);
+      await ready;
+      fallback();
+    });
   }
   cleanPage = () => {
     handsVisibility?.disconnect();
