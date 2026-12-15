@@ -117,29 +117,31 @@ html:not([data-shared-nav]) #app > .home-nav_component,
   display: inline-flex;
   align-items: center;
   height: 41px;
-  padding: 12px 18px;
-  gap: 12px;
-  border-radius: 8px;
-  background: linear-gradient(90deg, #ff6a1a 0%, #ff3d7f 100%);
-  box-shadow: 0 10px 30px rgba(255, 93, 34, .35);
-  color: #fff;
+  padding: 0 .93em 0 1.29em;
+  gap: 1.12em;
+  border-radius: 100px;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 36%, transparent);
+  color: inherit;
   font-size: 14px;
   font-weight: 600;
   line-height: 17px;
   white-space: nowrap;
-  transition: transform .35s var(--home-nav-motion), box-shadow .35s;
+  transition: transform .17s var(--home-nav-motion), box-shadow .28s var(--home-nav-motion);
 }
 
-.home-nav-divider { width: 1px; height: 16px; background: rgba(255, 255, 255, .35); }
-.home-nav-cta svg { flex: none; transition: transform .35s var(--home-nav-motion); }
+.home-nav-cta svg { flex: none; }
+.home-nav-cta circle {
+  transform: var(--ring);
+  transition: transform .232s var(--home-nav-motion);
+}
+.home-nav-cta:is(:focus-visible, :active) { box-shadow: inset 0 0 0 1px currentColor; }
+.home-nav-cta:is(:focus-visible, :active) circle { transform: var(--arrow); }
+.home-nav-cta:active { transform: scale(.973); }
 
 @media (hover: hover) and (pointer: fine) {
   .home-nav-links:has(.home-nav-link:hover) .home-nav-link:not(:hover) { opacity: .4; }
-  .home-nav-cta:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 14px 36px rgba(255, 93, 34, .52);
-  }
-  .home-nav-cta:hover svg { transform: translate(3px, -3px); }
+  .home-nav-cta:hover { box-shadow: inset 0 0 0 1px currentColor; }
+  .home-nav-cta:hover circle { transform: var(--arrow); }
 }
 
 .home-nav-toggle { display: none; }
@@ -234,8 +236,8 @@ html:not([data-shared-nav]) #app > .home-nav_component,
 
 @media (prefers-reduced-motion: reduce) {
   :is(.home-nav_component, .home-nav-drawer) { transition: none; }
-  :is(.home-nav_component, .home-nav-drawer) :is(.home-nav-cta, .home-nav-cta svg, .home-nav-toggle span, .home-nav-drawer-links) {
+  :is(.home-nav_component, .home-nav-drawer) :is(.home-nav-cta, .home-nav-cta circle, .home-nav-toggle span, .home-nav-drawer-links) {
     transition: none;
   }
-  .home-nav-cta:hover, .home-nav-cta:hover svg { transform: none; }
+  .home-nav-cta:active { transform: none; }
 }

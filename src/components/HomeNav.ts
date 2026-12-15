@@ -10,12 +10,22 @@ const links = [
   ['/about', '饮冰室', 'zh-CN'],
   ['/contact', 'Contact'],
 ].map(([href, label, lang]) => `<a class="home-nav-link" href="${href}" data-route${lang ? ` lang="${lang}"` : ''}>${label}</a>`).join('');
+const arrowPoints = [
+  [4, 4], [7.5, 4], [11, 4], [14.5, 4], [18, 4],
+  [18, 7.5], [18, 11], [18, 14.5], [18, 18],
+  [14.5, 7.5], [11, 11], [7.5, 14.5], [4, 18],
+];
+const ringDots = arrowPoints.map(([x, y], i) => {
+  const angle = Math.PI * (2 * i / arrowPoints.length - .75);
+  const cx = (11 + 8.55 * Math.cos(angle)).toFixed(2);
+  const cy = (11 + 8.55 * Math.sin(angle)).toFixed(2);
+  const scale = (1.04 + .29 * Math.sin(angle + .32)).toFixed(2);
+  return `<circle r="1.16" style="--ring:translate(${cx}px,${cy}px) scale(${scale});--arrow:translate(${x}px,${y}px) scale(1.1);transition-delay:${i % 7 * 8}ms"/>`;
+}).join('');
+
 const cta = `<a class="home-nav-cta" href="/contact" data-route>
   <span>Join the circle</span>
-  <span class="home-nav-divider" aria-hidden="true"></span>
-  <svg viewBox="0 0 16 16" width="16" height="16" fill="none" aria-hidden="true">
-    <path d="M4 12 12 4M5 4h7v7" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-  </svg>
+  <svg viewBox="0 0 22 22" width="1.52em" height="1.52em" fill="currentColor" aria-hidden="true">${ringDots}</svg>
 </a>`;
 
 export const homeNavMarkup = `
