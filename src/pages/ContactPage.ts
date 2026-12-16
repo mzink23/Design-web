@@ -1,6 +1,6 @@
 import '../styles/contact.css';
 
-const wechat = { id: '', qrUrl: '' };
+const wechat = { id: 'mzink233', qrUrl: '/wechat-contact.png' };
 
 const channels = [
   {
@@ -24,7 +24,7 @@ export function ContactPage() {
     <div>
       <svg class="collab-mark" viewBox="0 0 140 140" fill="none" stroke="currentColor" stroke-width=".8" aria-hidden="true">${rosette}</svg>
       <h1>与我合作！</h1>
-      <p>有项目想一起做？欢迎私信我，聊聊你的想法、时间和预算。</p>
+      <p>能找到志同道合的伙伴，对我来说是莫大的幸运。创意合作可先看自媒体平台，商务合作请加微信，务必备注来意。</p>
     </div>
     <div class="collab-list">
       ${channels.map(({name, note, url, icon}) => `
@@ -39,8 +39,10 @@ export function ContactPage() {
           <path d="M22 22l-4-1C8 23 6 10 16 10C23 10 25 16 21 19Z"/>
           <g fill="var(--light-paper)"><circle cx="7" cy="8" r="1"/><circle cx="13" cy="8" r="1"/><circle cx="14" cy="14" r=".9"/><circle cx="19" cy="14" r=".9"/></g>
         </svg>
-        <span>微信<small>微信号 · ${wechat.id || '待补充'}</small></span>
-        ${wechat.qrUrl ? `<img src="${wechat.qrUrl}" alt="微信二维码">` : '<span class="collab-qr">二维码<br>待补充</span>'}
+        <span>微信<small>微信号 · ${wechat.id}</small></span>
+        <a class="collab-qr" href="${wechat.qrUrl}" target="_blank" rel="noopener noreferrer">
+          <img src="${wechat.qrUrl}" alt="查看微信二维码原图">
+        </a>
       </div>
     </div>
   </section>`;
