@@ -1,27 +1,47 @@
-const email = 'hello@fieldwork.example';
+import '../styles/contact.css';
+
+const wechat = { id: '', qrUrl: '' };
+
+const channels = [
+  {
+    name: '哔哩哔哩', note: 'Bilibili · UID 205288756',
+    url: 'https://space.bilibili.com/205288756?spm_id_from=333.1007.0.0',
+    icon: '<rect x="2" y="6" width="20" height="16" rx="4"/><path d="M6 2l4 4m8-4-4 4M8 12v3m8-3v3"/>',
+  },
+  {
+    name: '抖音', note: 'Douyin · 链接可能打开你自己的主页',
+    url: 'https://www.douyin.com/user/self?from_tab_name=main&showTab=post',
+    icon: '<path fill="currentColor" stroke="none" d="M13 2h4a5 5 0 0 0 5 5v4a9 9 0 0 1-5-1.5V16a7 7 0 1 1-8-7v4a3 3 0 1 0 4 3Z"/>',
+  },
+];
+
+const rosette = Array.from({ length: 36 }, (_, i) =>
+  `<ellipse cx="70" cy="70" rx="28" ry="65" transform="rotate(${i * 5} 70 70)"/>`
+).join('');
 
 export function ContactPage() {
-  return `<section class="inner-head shell"><p class="meta">Contact</p>
-    <h1 class="inner-title" data-split>Get in touch.</h1>
-  </section>
-  <section class="contact-body shell" aria-label="Email contact">
-    <p class="muted">Demonstration address</p>
-    <a class="mail" href="mailto:${email}">${email} <span aria-hidden="true">↗</span></a>
-    <button class="copy meta" type="button" data-copy-email>Copy email</button>
-    <p class="copy-status muted" role="status"></p>
+  return `<section class="collab" lang="zh-CN">
+    <div>
+      <svg class="collab-mark" viewBox="0 0 140 140" fill="none" stroke="currentColor" stroke-width=".8" aria-hidden="true">${rosette}</svg>
+      <h1>与我合作！</h1>
+      <p>有项目想一起做？欢迎私信我，聊聊你的想法、时间和预算。</p>
+    </div>
+    <div class="collab-list">
+      ${channels.map(({name, note, url, icon}) => `
+        <a href="${url}" target="_blank" rel="noopener noreferrer">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="2" aria-hidden="true">${icon}</svg>
+          <span>${name}<small>${note}</small></span>
+          <svg class="collab-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 20 20 4M5 4h15v15"/></svg>
+        </a>`).join('')}
+      <div>
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M2 18l1-4C-3 6 8-2 16 4Q18 5 19 8Q9 6 8 17L6 16Z"/>
+          <path d="M22 22l-4-1C8 23 6 10 16 10C23 10 25 16 21 19Z"/>
+          <g fill="var(--light-paper)"><circle cx="7" cy="8" r="1"/><circle cx="13" cy="8" r="1"/><circle cx="14" cy="14" r=".9"/><circle cx="19" cy="14" r=".9"/></g>
+        </svg>
+        <span>微信<small>微信号 · ${wechat.id || '待补充'}</small></span>
+        ${wechat.qrUrl ? `<img src="${wechat.qrUrl}" alt="微信二维码">` : '<span class="collab-qr">二维码<br>待补充</span>'}
+      </div>
+    </div>
   </section>`;
-}
-
-export function mountContact(root: HTMLElement) {
-  const button = root.querySelector<HTMLButtonElement>('[data-copy-email]');
-  const status = root.querySelector<HTMLElement>('.copy-status');
-  if (!button || !status) return;
-  button.addEventListener('click', async () => {
-    try {
-      await navigator.clipboard.writeText(email);
-      status.textContent = 'Email copied.';
-    } catch {
-      status.textContent = 'Select and copy the address above.';
-    }
-  });
 }

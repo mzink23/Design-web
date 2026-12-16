@@ -24,7 +24,7 @@ const ringDots = arrowPoints.map(([x, y], i) => {
 }).join('');
 
 const cta = `<a class="home-nav-cta" href="/contact" data-route>
-  <span>Join the circle</span>
+  <span>与我合作！</span>
   <svg viewBox="0 0 22 22" width="1.52em" height="1.52em" fill="currentColor" aria-hidden="true">${ringDots}</svg>
 </a>`;
 

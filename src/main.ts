@@ -16,7 +16,7 @@ import { Preloader, preloaderMarkup } from './components/Preloader';
 import { revealText } from './components/SplitText';
 import { A24ShowcasePage } from './pages/A24ShowcasePage';
 import { CaseStudyPage } from './pages/CaseStudyPage';
-import { ContactPage, mountContact } from './pages/ContactPage';
+import { ContactPage } from './pages/ContactPage';
 import { ExpectationsPage } from './pages/ExpectationsPage';
 import { HomePage } from './pages/HomePage';
 import { ProfilePage, showProfileFallback } from './pages/ProfilePage';
@@ -84,7 +84,7 @@ const pages: Record<string, { title: string; template: () => string }> = {
   [sharingPath]: { title: '我的分享', template: A24ShowcasePage },
   [expectationsPath]: { title: '期望', template: ExpectationsPage },
   [recordWallPath]: { title: '饮冰室', template: RecordWallPage },
-  '/contact': { title: 'Contact', template: ContactPage },
+  '/contact': { title: '与我合作！', template: ContactPage },
 };
 for (const project of projects) {
   pages[`/work/${project.slug}`] = { title: project.name, template: () => CaseStudyPage(project) };
@@ -120,6 +120,7 @@ new Router(page, [canvasRoot, footer], reduced, readPageSurface, (path, y, focus
   document.documentElement.toggleAttribute('data-a24-showcase', showcase);
   document.documentElement.toggleAttribute('data-expectations', expectations);
   document.documentElement.toggleAttribute('data-record-wall', recordWall);
+  document.documentElement.toggleAttribute('data-contact', normalized === '/contact');
   theme.content = stories ? '#f8f8f6' : home || lightSubpage ? '#f7f7f5' : '#101211';
   page.innerHTML = view.template();
   document.title = `${view.title} — FIELDWORK`;
@@ -143,7 +144,7 @@ new Router(page, [canvasRoot, footer], reduced, readPageSurface, (path, y, focus
   const flowerReading = page.querySelector<HTMLElement>('#flower-reading');
   const stopFlowers = flowerReading ? mountFlowerReading(flowerReading, reduced) : undefined;
   const stopReveal = revealText(page, reduced, focus);
-  mountContact(page);
+
   const aboutRoot = page.querySelector<HTMLElement>('.about-index');
   let stopAbout = () => {};
   if (aboutRoot) {
