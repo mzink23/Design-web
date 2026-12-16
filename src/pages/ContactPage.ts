@@ -9,8 +9,8 @@ const channels = [
     icon: '<rect x="2" y="6" width="20" height="16" rx="4"/><path d="M6 2l4 4m8-4-4 4M8 12v3m8-3v3"/>',
   },
   {
-    name: '抖音', note: 'Douyin · 链接可能打开你自己的主页',
-    url: 'https://www.douyin.com/user/self?from_tab_name=main&showTab=post',
+    name: '抖音', note: 'Douyin',
+    url: 'https://www.douyin.com/user/MS4wLjABAAAAGUAj_OwHjc55follNAI4tHtTCVqqdDJfSViGJaf39k4?from_tab_name=main',
     icon: '<path fill="currentColor" stroke="none" d="M13 2h4a5 5 0 0 0 5 5v4a9 9 0 0 1-5-1.5V16a7 7 0 1 1-8-7v4a3 3 0 1 0 4 3Z"/>',
   },
 ];
