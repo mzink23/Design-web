@@ -24,8 +24,12 @@
 }
 .collab-list svg { width: 1em; }
 .collab-list small { display: block; margin-top: 6px; color: var(--muted); font: 400 14px/1.5 var(--home-nav-font); }
-.collab-qr { width: min(160px, 28vw); aspect-ratio: 1; overflow: hidden; cursor: zoom-in; }
-.collab-qr img { display: block; width: 124%; max-width: none; height: auto; margin: -48% 0 0 -12%; }
+.collab-qr, #wechat-large, #wechat-large button { border: 0; padding: 0; background: transparent; }
+.collab-qr { width: min(160px, 28vw); cursor: zoom-in; }
+.collab .collab-code { display: block; width: 100%; overflow: hidden; }
+#wechat-large { margin: auto; width: min(88vmin, 540px); }
+#wechat-large button { display: block; width: 100%; cursor: zoom-out; }
+#wechat-large::backdrop { background: var(--light-paper); }
 @media (prefers-reduced-motion: no-preference) {
   .collab-arrow { transition: transform .28s var(--ease); }
   .collab-list a:is(:hover,:focus-visible) .collab-arrow { transform: translate(3px,-4px); }
