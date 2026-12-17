@@ -1,0 +1,34 @@
+:root, .about-index, .about-console, [data-nav-surface="index-dark"] :is(.home-nav_component,.home-nav-drawer) {
+  --selection-bg: #e8e8f2;
+  --selection-fg: #080809;
+}
+:root[data-light-inner], :root[data-hands-home], :root[data-embedded-selection], .about-contact {
+  --selection-bg: #161616;
+  --selection-fg: #f7f7f5;
+}
+:root::selection, :root *::selection {
+  background-color: var(--selection-bg);
+  color: var(--selection-fg);
+  text-shadow: none;
+}
+@property --selection-stripe {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@keyframes selection-scan {
+  from { --selection-stripe: 5px; }
+  to { --selection-stripe: 0px; }
+}
+.mz-selection-scan {
+  position: fixed;
+  pointer-events: none;
+  user-select: none;
+  z-index: 2147483646;
+  mix-blend-mode: difference;
+  background: repeating-linear-gradient(to top, #fff 0 var(--selection-stripe), transparent var(--selection-stripe) 5px);
+  animation: selection-scan 150ms ease-out;
+}
+@media (forced-colors: active) {
+  :root::selection, :root *::selection { background: Highlight; color: HighlightText; }
+}
