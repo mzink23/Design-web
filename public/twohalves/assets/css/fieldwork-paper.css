@@ -58,3 +58,33 @@ html :is(.wk-stage, .wk-stack .wk-link) {
   border-color: var(--ink);
   color: var(--paper);
 }
+
+/* Unpublished projects. Keep the original scroll, tilt and preview containers. */
+:is(.wk-window, .wk-peek, .wk-shot, .cs-hero, .cs-next) :is(img,video),
+.wk-meta > *, .cs-hero > :not(.cs-back), .cs-meta, .cs-body, .cs-stills, .cs-cta,
+.cs-next > *, .rt-meta, .rt-say { display: none !important; }
+.wk-meta { min-height: 1.75rem; }
+.wk-card .wk-name { font-size: 0; }
+.wk-card .wk-name sup { font-size: 11px; }
+.wk-name::after { content: "作品待展示"; font-size: clamp(18px, 1.9vw, 30px); }
+.wk-shot, .wk-window, .wk-peek { background: #e8e8e5; container-type: inline-size; }
+.wk-shot { container-type: normal; }
+:is(.wk-shot,.wk-window,.wk-peek)::after, .cs-hero::after, .cs-next::after {
+  content: "作品待展示";
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font: 600 clamp(18px,2.2vw,40px)/1.4 system-ui,sans-serif;
+  letter-spacing: .06em;
+  color: #161616;
+  background: #e8e8e5;
+  pointer-events: none;
+}
+.wk-window::after, .wk-peek::after { font-size: 14cqw; letter-spacing: 0; }
+.wk-peek::after { font-size: 17px; }
+.cs-hero::after { background: var(--fieldwork-paper); font-size: clamp(34px,6vw,108px); }
+.cs-hero .cs-back { color: #161616; font-size: 0; }
+.cs-back::after { content: "← 我的作品"; font-size: 15px; }
+.cs-next { min-height: 0; height: 20vh; }
+.cs-next::after { content: "下一项　→"; }
