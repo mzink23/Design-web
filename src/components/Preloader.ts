@@ -2,7 +2,7 @@ import gsap from 'gsap';
 
 export const preloaderMarkup = `<div class="loader" role="status" aria-label="Loading Fieldwork">
   <div class="loader-inner">
-    <div class="loader-top"><span class="wordmark"><span class="mark" aria-hidden="true">✳</span> FIELDWORK</span><span class="meta" data-load-percent>0%</span></div>
+    <div class="loader-top"><span class="wordmark"><img class="mark" style="width:24px;height:24px;flex:none" src="${import.meta.env.BASE_URL}ink-mark.svg" alt=""> FIELDWORK</span><span class="meta" data-load-percent>0%</span></div>
     <progress value="0" max="1" aria-label="Asset progress"></progress>
   </div>
 </div>`;

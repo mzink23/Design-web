@@ -6,6 +6,8 @@ const qr = `<svg class="collab-code" viewBox="90 356 732 732" aria-hidden="true"
   <image href="${wechat.qrUrl}" width="912" height="1354" filter="url(#wechat-ink)"/>
 </svg>`;
 
+const arrow = `<svg class="collab-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 20 20 4M5 4h15v15"/></svg>`;
+
 const channels = [
   {
     name: '哔哩哔哩', note: 'Bilibili · UID 205288756',
@@ -35,7 +37,7 @@ export function ContactPage() {
         <a href="${url}" target="_blank" rel="noopener noreferrer">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="2" aria-hidden="true">${icon}</svg>
           <span>${name}<small>${note}</small></span>
-          <svg class="collab-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 20 20 4M5 4h15v15"/></svg>
+          ${arrow}
         </a>`).join('')}
       <div>
         <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
@@ -44,7 +46,7 @@ export function ContactPage() {
           <g fill="var(--light-paper)"><circle cx="7" cy="8" r="1"/><circle cx="13" cy="8" r="1"/><circle cx="14" cy="14" r=".9"/><circle cx="19" cy="14" r=".9"/></g>
         </svg>
         <span>微信<small>Wechat · ${wechat.id}</small></span>
-        <button class="collab-qr" type="button" popovertarget="wechat-large" aria-label="放大微信二维码">${qr}</button>
+        <button class="collab-qr" type="button" popovertarget="wechat-large" aria-label="放大微信二维码">${arrow}</button>
       </div>
     </div>
     <svg width="0" height="0" style="position:absolute" aria-hidden="true">

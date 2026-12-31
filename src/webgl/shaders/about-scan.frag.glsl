@@ -5,7 +5,7 @@ precision mediump float;
 #endif
 uniform float pr, gs, psr;
 uniform vec2 rs;
-uniform vec3 col;
+uniform vec3 col, reveal;
 uniform bool entry;
 
 float hash(vec2 p) {
@@ -23,14 +23,14 @@ void main() {
     threshold = threshold * 0.85 + 0.08;
     float yNorm = bandY * pixelSize / rs.y;
     float stagger = hash(vec2(bandY, segmentX)) * 0.25;
-    float curve = yNorm * yNorm;
-    float luminance = clamp(pr * 2.8 - curve * 1.2 - stagger, 0.0, 1.0);
+    // Stretch the same shutter curve at the entrance to keep both seams solid.
+    float curve = yNorm * yNorm * 1.2;
+    float sweep = pr * 2.8;
     if (entry) {
-        // Move the front upwards while the edges meet the adjacent solid backgrounds.
-        float y = gl_FragCoord.y / rs.y;
-        float front = mix(0.71, 1.20, pr);
-        luminance = clamp((front - y * 1.25 - stagger * 0.60) * 1.7, 0.0, 1.0);
+        curve *= 2.3;
+        sweep = mix(1.2, 2.35, pr);
     }
+    float luminance = clamp(sweep - curve - stagger, 0.0, 1.0);
     float visible = step(luminance, threshold);
-    gl_FragColor = vec4(col, visible);
+    gl_FragColor = vec4(mix(reveal, col, visible), 1.0);
 }

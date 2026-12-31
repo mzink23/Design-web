@@ -9,7 +9,6 @@ const links = [
   ['/sharing', '我的分享', 'zh-CN'],
   ['/expectations', '我的作品', 'zh-CN'],
   ['/about', '饮冰室', 'zh-CN'],
-  ['/contact', 'Contact'],
 ].map(([href, label, lang]) => `<a class="home-nav-link" href="${appPath(href)}" data-route${lang ? ` lang="${lang}"` : ''}>${label}</a>`).join('');
 const arrowPoints = [
   [4, 4], [7.5, 4], [11, 4], [14.5, 4], [18, 4],

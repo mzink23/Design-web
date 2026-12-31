@@ -5,7 +5,7 @@ import scanShader from '../webgl/shaders/about-scan.frag.glsl?raw';
 gsap.registerPlugin(ScrollTrigger);
 
 function setupScan(canvas: HTMLCanvasElement, entry: boolean) {
-  const gl = canvas.getContext('webgl', { alpha: true, antialias: false, premultipliedAlpha: false, preserveDrawingBuffer: true });
+  const gl = canvas.getContext('webgl', { alpha: false, antialias: false, premultipliedAlpha: false, preserveDrawingBuffer: true });
   if (!gl) return;
 
   const vertex = gl.createShader(gl.VERTEX_SHADER)!;
@@ -37,9 +37,14 @@ function setupScan(canvas: HTMLCanvasElement, entry: boolean) {
   const resolution = gl.getUniformLocation(program, 'rs');
   gl.uniform1f(gl.getUniformLocation(program, 'gs'), 12);
   gl.uniform1i(gl.getUniformLocation(program, 'entry'), Number(entry));
-  const color = getComputedStyle(canvas).getPropertyValue(entry ? '--light-paper' : '--index-dark');
-  const rgb = Number.parseInt(color.trim().slice(1), 16);
-  gl.uniform3f(gl.getUniformLocation(program, 'col'), (rgb >> 16) / 255, ((rgb >> 8) & 255) / 255, (rgb & 255) / 255);
+  // Paint both tones so the scan does not depend on canvas transparency.
+  const styles = getComputedStyle(canvas);
+  const setColor = (uniform: string, token: string) => {
+    const rgb = Number.parseInt(styles.getPropertyValue(token).trim().slice(1), 16);
+    gl.uniform3f(gl.getUniformLocation(program, uniform), (rgb >> 16) / 255, ((rgb >> 8) & 255) / 255, (rgb & 255) / 255);
+  };
+  setColor('col', entry ? '--light-paper' : '--index-dark');
+  setColor('reveal', entry ? '--index-dark' : '--index-paper');
 
   return {
     resize() {

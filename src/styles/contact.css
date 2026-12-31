@@ -25,14 +25,14 @@
 .collab-list svg { width: 1em; }
 .collab-list small { display: block; margin-top: 6px; color: var(--muted); font: 400 14px/1.5 var(--home-nav-font); }
 .collab-qr, #wechat-large, #wechat-large button { border: 0; padding: 0; background: transparent; }
-.collab-qr { width: min(160px, 28vw); cursor: zoom-in; }
+.collab-qr { display: grid; place-items: center end; min-width: 44px; min-height: 44px; font: inherit; color: inherit; cursor: pointer; }
 .collab .collab-code { display: block; width: 100%; overflow: hidden; }
 #wechat-large { margin: auto; width: min(88vmin, 540px); }
 #wechat-large button { display: block; width: 100%; cursor: zoom-out; }
 #wechat-large::backdrop { background: var(--light-paper); }
 @media (prefers-reduced-motion: no-preference) {
   .collab-arrow { transition: transform .28s var(--ease); }
-  .collab-list a:is(:hover,:focus-visible) .collab-arrow { transform: translate(3px,-4px); }
+  .collab-list :is(a, .collab-qr):is(:hover,:focus-visible) .collab-arrow { transform: translate(3px,-4px); }
   .collab-mark { animation: collab-turn 55s linear infinite; }
   @keyframes collab-turn { to { transform: rotate(360deg); } }
 }

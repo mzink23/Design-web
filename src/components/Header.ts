@@ -2,9 +2,9 @@ import type { StudioAudio } from '../core/Audio';
 import { appPath, stripBase } from '../core/paths';
 
 export const headerMarkup = `<header class="site-header shell">
-  <a class="wordmark" href="${appPath('/')}" data-route aria-label="Fieldwork home"><span class="mark" aria-hidden="true">✳</span> FIELDWORK</a>
+  <a class="wordmark" href="${appPath('/')}" data-route aria-label="Fieldwork home"><img class="mark" style="width:24px;height:24px;flex:none" src="${import.meta.env.BASE_URL}ink-mark.svg" alt=""> FIELDWORK</a>
   <nav class="site-nav" id="site-nav" aria-label="Main navigation">
-    <a href="${appPath('/work')}" data-route lang="zh-CN">关于我</a><a href="${appPath('/stories')}" data-route lang="zh-CN">一些故事</a><a href="${appPath('/sharing')}" data-route lang="zh-CN">我的分享</a><a href="${appPath('/expectations')}" data-route lang="zh-CN">我的作品</a><a href="${appPath('/about')}" data-route lang="zh-CN">饮冰室</a><a href="${appPath('/contact')}" data-route>Contact</a>
+    <a href="${appPath('/work')}" data-route lang="zh-CN">关于我</a><a href="${appPath('/stories')}" data-route lang="zh-CN">一些故事</a><a href="${appPath('/sharing')}" data-route lang="zh-CN">我的分享</a><a href="${appPath('/expectations')}" data-route lang="zh-CN">我的作品</a><a href="${appPath('/about')}" data-route lang="zh-CN">饮冰室</a>
   </nav>
   <button class="sound meta" type="button" aria-pressed="false" aria-label="Interface sound" data-sound>
     <span class="sound-wave" aria-hidden="true"><i></i><i></i><i></i></span><span data-sound-label>Sound off</span>
