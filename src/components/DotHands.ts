@@ -27,7 +27,7 @@ const sourceRects = [
   [0, .55, .47, .40], [.53, .55, .47, .40],
 ] as const;
 // Replace this URL with a different public path or a static asset import if the sheet moves.
-const poseCSource = '/pose-c.jpg';
+const poseCSource = `${import.meta.env.BASE_URL}pose-c.jpg`;
 const poseCRects: HandPair<SourceRect> = [[0, 0, .5, 1], [.5, 0, .5, 1]];
 const aspect = (.40 * 1520) / (.47 * 2688);
 

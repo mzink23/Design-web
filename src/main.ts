@@ -6,6 +6,7 @@ import './styles/hands-home.css';
 import { preload } from './core/AssetLoader';
 import { StudioAudio } from './core/Audio';
 import { Router } from './core/Router';
+import { appPath, stripBase } from './core/paths';
 import { SmoothScroll } from './core/SmoothScroll';
 import { Ticker } from './core/Ticker';
 import { Cursor } from './components/Cursor';
@@ -29,7 +30,7 @@ import type { Stage } from './webgl/Stage';
 const sharingPath = '/sharing';
 const expectationsPath = '/expectations';
 const recordWallPath = '/about';
-const startupPath = location.pathname.replace(/\/+$/, '');
+const startupPath = stripBase(location.pathname).replace(/\/+$/, '');
 const showStartupLoader = ![sharingPath, expectationsPath, recordWallPath].includes(startupPath);
 const app = document.querySelector<HTMLElement>('#app')!;
 app.innerHTML = `<a href="#main" class="skip">Skip to content</a>
@@ -38,9 +39,9 @@ app.innerHTML = `<a href="#main" class="skip">Skip to content</a>
   <div id="gl-stage" aria-hidden="true" hidden></div>
   <main id="main" tabindex="-1"></main>
   <footer class="site-footer shell">
-    <a class="wordmark" href="/" data-route><span class="mark" aria-hidden="true">✳</span> FIELDWORK</a>
+    <a class="wordmark" href="${appPath('/')}" data-route><span class="mark" aria-hidden="true">✳</span> FIELDWORK</a>
     <span class="meta muted">Independent digital studio</span>
-    <a class="text-link meta" href="/contact" data-route>Contact <span aria-hidden="true">↗</span></a>
+    <a class="text-link meta" href="${appPath('/contact')}" data-route>Contact <span aria-hidden="true">↗</span></a>
   </footer>
   <div class="cursor" aria-hidden="true"><span class="cursor-ring meta"></span></div>
   ${showStartupLoader ? preloaderMarkup : ''}`;
@@ -103,7 +104,7 @@ new Router(page, [canvasRoot, footer], reduced, readPageSurface, (path, y, focus
   const view = Object.hasOwn(pages, normalized) ? pages[normalized] : {
     title: 'Page unavailable',
     template: () => `<section class="inner-head shell"><h1 class="inner-title">Page unavailable.</h1>
-      <p class="lead"><a class="text-link" data-route href="/expectations">Browse the work ↗</a></p></section>`,
+      <p class="lead"><a class="text-link" data-route href="${appPath('/expectations')}">Browse the work ↗</a></p></section>`,
   };
   cleanPage();
   const home = normalized === '/';

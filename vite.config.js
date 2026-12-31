@@ -15,6 +15,9 @@ function redirectTwoHalvesDirectories(server) {
 }
 
 export default defineConfig({
+  // GitHub Pages serves this repo from /Design-web/; the deploy workflow
+  // sets BASE_PATH accordingly. Local dev/preview stay at the root.
+  base: process.env.BASE_PATH || '/',
   plugins: [{
     name: 'twohalves-directories',
     configureServer: redirectTwoHalvesDirectories,

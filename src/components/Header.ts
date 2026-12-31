@@ -1,9 +1,10 @@
 import type { StudioAudio } from '../core/Audio';
+import { appPath, stripBase } from '../core/paths';
 
 export const headerMarkup = `<header class="site-header shell">
-  <a class="wordmark" href="/" data-route aria-label="Fieldwork home"><span class="mark" aria-hidden="true">✳</span> FIELDWORK</a>
+  <a class="wordmark" href="${appPath('/')}" data-route aria-label="Fieldwork home"><span class="mark" aria-hidden="true">✳</span> FIELDWORK</a>
   <nav class="site-nav" id="site-nav" aria-label="Main navigation">
-    <a href="/work" data-route lang="zh-CN">关于我</a><a href="/stories" data-route lang="zh-CN">一些故事</a><a href="/sharing" data-route lang="zh-CN">我的分享</a><a href="/expectations" data-route lang="zh-CN">我的作品</a><a href="/about" data-route lang="zh-CN">饮冰室</a><a href="/contact" data-route>Contact</a>
+    <a href="${appPath('/work')}" data-route lang="zh-CN">关于我</a><a href="${appPath('/stories')}" data-route lang="zh-CN">一些故事</a><a href="${appPath('/sharing')}" data-route lang="zh-CN">我的分享</a><a href="${appPath('/expectations')}" data-route lang="zh-CN">我的作品</a><a href="${appPath('/about')}" data-route lang="zh-CN">饮冰室</a><a href="${appPath('/contact')}" data-route>Contact</a>
   </nav>
   <button class="sound meta" type="button" aria-pressed="false" aria-label="Interface sound" data-sound>
     <span class="sound-wave" aria-hidden="true"><i></i><i></i><i></i></span><span data-sound-label>Sound off</span>
@@ -37,8 +38,9 @@ export function setupHeader(root: HTMLElement, audio: StudioAudio) {
   return (path: string) => {
     setMenu(false);
     for (const link of nav.querySelectorAll<HTMLAnchorElement>('a')) {
-      const active = path === link.pathname || (link.pathname === '/expectations' && path.startsWith('/work/'));
-      if (active) link.setAttribute('aria-current', path === link.pathname ? 'page' : 'true');
+      const linkPath = stripBase(link.pathname);
+      const active = path === linkPath || (linkPath === '/expectations' && path.startsWith('/work/'));
+      if (active) link.setAttribute('aria-current', path === linkPath ? 'page' : 'true');
       else link.removeAttribute('aria-current');
     }
   };

@@ -1,7 +1,8 @@
 import '../styles/home-nav.css';
 import wordmark from './home-wordmark.svg?raw';
+import { appPath, stripBase } from '../core/paths';
 
-const brand = `<a class="home-nav-brand" href="/" data-route aria-label="Mz_Ink's Space.">${wordmark}</a>`;
+const brand = `<a class="home-nav-brand" href="${appPath('/')}" data-route aria-label="Mz_Ink's Space.">${wordmark}</a>`;
 const links = [
   ['/work', '关于我', 'zh-CN'],
   ['/stories', '一些故事', 'zh-CN'],
@@ -9,7 +10,7 @@ const links = [
   ['/expectations', '我的作品', 'zh-CN'],
   ['/about', '饮冰室', 'zh-CN'],
   ['/contact', 'Contact'],
-].map(([href, label, lang]) => `<a class="home-nav-link" href="${href}" data-route${lang ? ` lang="${lang}"` : ''}>${label}</a>`).join('');
+].map(([href, label, lang]) => `<a class="home-nav-link" href="${appPath(href)}" data-route${lang ? ` lang="${lang}"` : ''}>${label}</a>`).join('');
 const arrowPoints = [
   [4, 4], [7.5, 4], [11, 4], [14.5, 4], [18, 4],
   [18, 7.5], [18, 11], [18, 14.5], [18, 18],
@@ -23,7 +24,7 @@ const ringDots = arrowPoints.map(([x, y], i) => {
   return `<circle r="1.16" style="--ring:translate(${cx}px,${cy}px) scale(${scale});--arrow:translate(${x}px,${y}px) scale(1.1);transition-delay:${i % 7 * 8}ms"/>`;
 }).join('');
 
-const cta = `<a class="home-nav-cta" href="/contact" data-route>
+const cta = `<a class="home-nav-cta" href="${appPath('/contact')}" data-route>
   <span>与我合作！</span>
   <svg viewBox="0 0 22 22" width="1.52em" height="1.52em" fill="currentColor" aria-hidden="true">${ringDots}</svg>
 </a>`;
@@ -130,7 +131,7 @@ export function setupHomeNav(root: HTMLElement) {
     }
     updateScroll();
     for (const link of links) {
-      if (link.pathname === path) link.setAttribute('aria-current', 'page');
+      if (stripBase(link.pathname) === path) link.setAttribute('aria-current', 'page');
       else link.removeAttribute('aria-current');
     }
   };

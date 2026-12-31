@@ -1,3 +1,4 @@
+import { appPath } from '../core/paths';
 export const projects = [
   {
     slug: 'fault-line', name: 'Fault Line', type: 'Immersive experience', year: '2026', image: 'fault-line',
@@ -26,13 +27,13 @@ export type Project = (typeof projects)[number];
 
 export function media(project: Project, className = '', eager = false) {
   return `<figure class="project-media ${className}" data-webgl-media>
-    <img src="/assets/${project.image}.webp" width="1440" height="960" alt="${project.alt}"
+    <img src="${import.meta.env.BASE_URL}assets/${project.image}.webp" width="1440" height="960" alt="${project.alt}"
       loading="${eager ? 'eager' : 'lazy'}" decoding="async" ${eager ? 'data-preload' : ''}>
   </figure>`;
 }
 
 export function projectCard(project: Project) {
-  return `<a class="project-card" href="/work/${project.slug}" data-route>
+  return `<a class="project-card" href="${appPath(`/work/${project.slug}`)}" data-route>
     ${media(project)}
     <div class="card-meta"><div><span class="meta muted card-kind">${project.type}</span><h3>${project.name}</h3></div>
       <span class="round-arrow" aria-hidden="true">↗</span>

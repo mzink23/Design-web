@@ -1,6 +1,6 @@
 import '../styles/contact.css';
 
-const wechat = { id: 'mzink233', qrUrl: '/wechat-contact.png' };
+const wechat = { id: 'mzink233', qrUrl: `${import.meta.env.BASE_URL}wechat-contact.png` };
 // Frame the 600px code with a four-module quiet zone on the original 912px card.
 const qr = `<svg class="collab-code" viewBox="90 356 732 732" aria-hidden="true">
   <image href="${wechat.qrUrl}" width="912" height="1354" filter="url(#wechat-ink)"/>

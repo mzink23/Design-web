@@ -1,4 +1,5 @@
 import { dissolveNavigation, type NavOrigin } from './NavDissolve';
+import { appPath, stripBase } from './paths';
 
 type Route = { path: string; key: string; push: boolean };
 const easeOut = 'cubic-bezier(.22, 1, .36, 1)';
@@ -35,7 +36,7 @@ export class Router {
 
   private location(push: boolean, path = window.location.pathname): Route {
     const key = !push && history.state?.key;
-    return { path, key: typeof key === 'string' ? key : crypto.randomUUID(), push };
+    return { path: stripBase(path), key: typeof key === 'string' ? key : crypto.randomUUID(), push };
   }
 
   private readonly onClick = (event: MouseEvent) => {
@@ -144,7 +145,7 @@ export class Router {
     const route = this.pending;
     this.pending = undefined;
     if (!route) return;
-    if (route.push) history.pushState({ key: route.key }, '', route.path);
+    if (route.push) history.pushState({ key: route.key }, '', appPath(route.path));
     else if (history.state?.key !== route.key) history.replaceState({ key: route.key }, '');
     this.current = route;
     this.render(route.path, this.positions.get(route.key) ?? 0, true, revealed);

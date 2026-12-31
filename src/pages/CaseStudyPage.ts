@@ -1,3 +1,4 @@
+import { appPath } from '../core/paths';
 import { media, projects, type Project } from './projects';
 
 export function CaseStudyPage(project: Project) {
@@ -11,7 +12,7 @@ export function CaseStudyPage(project: Project) {
     <p class="meta">Concept study</p>
     <div><h2 class="display" id="case-title" data-split>${project.title}</h2><p>${project.detail}</p></div>
   </section>
-  <a class="next-case section shell" href="/work/${next.slug}" data-route>
+  <a class="next-case section shell" href="${appPath(`/work/${next.slug}`)}" data-route>
     <span class="meta">Next project</span><span class="display">${next.name} <span aria-hidden="true">↗</span></span>
   </a>`;
 }

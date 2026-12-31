@@ -26,7 +26,8 @@
   <body>
     <div id="app"></div>
     <script>
-      if (location.pathname.replace(/\/+$/, '') === '') {
+      const homePath = location.pathname.replace(/\/+$/, '');
+      if (homePath === '' || homePath === '%BASE_URL%'.replace(/\/+$/, '')) {
         const app = document.getElementById('app');
         const intro = document.createElement('div');
         intro.id = 'home-preloader';

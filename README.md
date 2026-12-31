@@ -16,3 +16,10 @@ pnpm dev
 首页首屏后接续 `INDEX` 作品内容。「一些故事」 (`/stories`) 提供原首页的多行文字、花丛和骑士插画。「关于我」 (`/work`) 展示可拖动和翻面的个人吊牌，原作品案例位于 `/work/:slug`。
 
 公开参考记录和原型实现参数见 [技术白皮书](./TECHNICAL-WHITEPAPER.md)。
+
+## 部署（GitHub Pages）
+
+推送到 `main` 后，`.github/workflows/deploy.yml` 会自动构建并部署到
+https://mzink23.github.io/Design-web/ 。构建时通过 `BASE_PATH=/Design-web/`
+注入子路径前缀（本地开发不设置该变量，仍在根路径运行）；`dist/404.html`
+为应用外壳副本，用于子页面深链与刷新。
