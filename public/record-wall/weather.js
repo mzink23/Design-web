@@ -23,6 +23,25 @@
     }).catch(() => beijing);
   }
 
+  async function resolveCity(place) {
+    const params = new URLSearchParams({
+      latitude: place.latitude.toFixed(2),
+      longitude: place.longitude.toFixed(2),
+      localityLanguage: 'zh'
+    });
+    try {
+      const response = await fetch('https://api.bigdatacloud.net/data/reverse-geocode-client?' + params, {
+        signal: AbortSignal.timeout(6000), referrerPolicy: 'no-referrer'
+      });
+      if (!response.ok) return;
+      const { city, locality, principalSubdivision } = await response.json();
+      const name = city || principalSubdivision?.match(/^(北京|上海|天津|重庆)市?$/)?.[1] || locality;
+      if (name) place.label = name.replace(/市$/, '');
+    } catch {
+      // Weather remains available even when the city lookup fails.
+    }
+  }
+
   function condition(code) {
     if (code === 0) return ['晴', 'M20 14a6 6 0 1 1-12 0 6 6 0 1 1 12 0M14 2v3m0 18v3M2 14h3m18 0h3M5 5l2 2m14 14 2 2M5 23l2-2M21 7l2-2'];
     if (code <= 3) return [code === 3 ? '阴' : '多云', clouds];
@@ -56,7 +75,8 @@
     }
   }
 
-  locate().then(place => {
+  locate().then(async place => {
+    if (place !== beijing) await resolveCity(place);
     update(place);
     setInterval(() => { if (!document.hidden) update(place); }, 900000);
   });

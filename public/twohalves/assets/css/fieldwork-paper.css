@@ -88,3 +88,13 @@ html :is(.wk-stage, .wk-stack .wk-link) {
 .cs-back::after { content: "← 我的作品"; font-size: 15px; }
 .cs-next { min-height: 0; height: 20vh; }
 .cs-next::after { content: "下一项　→"; }
+
+/* The desktop deck is server-rendered at its final offsets before GSAP positions it. */
+@media (min-width: 761px) and (prefers-reduced-motion: no-preference) {
+  .wk-stage > .wk-deck > .wk-card:not([style*="transform:"]) {
+    visibility: hidden;
+    animation: deck-fallback 0s 8s forwards;
+  }
+  /* Keep projects reachable if the animation bundle fails to load. */
+  @keyframes deck-fallback { to { visibility: visible; } }
+}

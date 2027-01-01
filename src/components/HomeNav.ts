@@ -5,9 +5,9 @@ import { appPath, stripBase } from '../core/paths';
 const brand = `<a class="home-nav-brand" href="${appPath('/')}" data-route aria-label="Mz_Ink's Space.">${wordmark}</a>`;
 const links = [
   ['/work', '关于我', 'zh-CN'],
-  ['/stories', '一些故事', 'zh-CN'],
-  ['/sharing', '我的分享', 'zh-CN'],
   ['/expectations', '我的作品', 'zh-CN'],
+  ['/sharing', '我的分享', 'zh-CN'],
+  ['/stories', '一些故事', 'zh-CN'],
   ['/about', '饮冰室', 'zh-CN'],
 ].map(([href, label, lang]) => `<a class="home-nav-link" href="${appPath(href)}" data-route${lang ? ` lang="${lang}"` : ''}>${label}</a>`).join('');
 const arrowPoints = [

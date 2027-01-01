@@ -40,17 +40,14 @@
   grid-area: 1 / 1;
   position: relative;
   z-index: 3;
-  min-height: max(320svh, 1950px);
   margin-left: 53vw;
   width: min(37vw, 630px);
 }
 .flower-reading .story {
-  position: absolute;
-  inset: max(calc(56svh - var(--home-nav-height)), 130px) 0 59svh;
+  padding-block: max(calc(56svh - var(--home-nav-height)), 130px) max(64svh, 260px);
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
-  gap: 1.6rem;
+  gap: clamp(42px, 8svh, 100px);
 }
 .flower-reading .line-item {
   margin: 0;
@@ -59,6 +56,8 @@
   line-height: 1.5;
   font-weight: 500;
 }
+.flower-reading .story-title { font-weight: 750; }
+.flower-reading .stanza-start { margin-top: 1.6em; }
 .flower-reading .line-item span {
   display: block;
   transform-origin: left center;
@@ -70,7 +69,7 @@
   padding-bottom: max(24px, env(safe-area-inset-bottom));
 }
 @media (max-width: 700px) {
-  .flower-reading .reading { margin-left: 43vw; width: 51vw; min-height: max(320svh, 2200px); }
+  .flower-reading .reading { margin-left: 43vw; width: 51vw; }
   .flower-reading .line-item { font-size: clamp(.8rem, 4vw, 1.125rem); }
 }
 @media (prefers-reduced-motion: reduce) {
